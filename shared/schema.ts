@@ -1,18 +1,54 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, real, integer } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
-export const users = pgTable("users", {
+export const locations = pgTable("locations", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  username: text("username").notNull().unique(),
-  password: text("password").notNull(),
+  name: text("name").notNull(),
+  type: text("type").notNull(), // "coffee_shop", "coworking", "school"
+  address: text("address").notNull(),
+  openingHours: text("opening_hours").notNull(),
+  photo: text("photo").notNull(),
+  typicalCost: text("typical_cost").notNull(),
+  numberOfTables: integer("number_of_tables").notNull(),
+  latitude: real("latitude").notNull(),
+  longitude: real("longitude").notNull(),
 });
 
-export const insertUserSchema = createInsertSchema(users).pick({
-  username: true,
-  password: true,
+export const ratings = pgTable("ratings", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  locationId: varchar("location_id").notNull().references(() => locations.id),
+  noiseLevel: integer("noise_level").notNull(), // 0-5
+  wifiQuality: integer("wifi_quality").notNull(), // 0-5
+  privacy: integer("privacy").notNull(), // 0-5
+  coffeeQuality: integer("coffee_quality").notNull(), // 0-5
 });
 
-export type InsertUser = z.infer<typeof insertUserSchema>;
-export type User = typeof users.$inferSelect;
+export const insertLocationSchema = createInsertSchema(locations).omit({
+  id: true,
+});
+
+export const insertRatingSchema = createInsertSchema(ratings).omit({
+  id: true,
+}).extend({
+  noiseLevel: z.number().min(0).max(5),
+  wifiQuality: z.number().min(0).max(5),
+  privacy: z.number().min(0).max(5),
+  coffeeQuality: z.number().min(0).max(5),
+});
+
+export type InsertLocation = z.infer<typeof insertLocationSchema>;
+export type Location = typeof locations.$inferSelect;
+export type InsertRating = z.infer<typeof insertRatingSchema>;
+export type Rating = typeof ratings.$inferSelect;
+
+// Extended location type with average ratings
+export type LocationWithRatings = Location & {
+  avgNoiseLevel: number;
+  avgWifiQuality: number;
+  avgPrivacy: number;
+  avgCoffeeQuality: number;
+  overallScore: number;
+  ratingCount: number;
+};
