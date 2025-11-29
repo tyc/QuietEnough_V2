@@ -60,7 +60,7 @@ export function RateLocationDialog({ location, open, onOpenChange, onSubmit }: R
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="space-y-4">
             <p className="text-sm text-muted-foreground">
-              Rate each category from 0 (impossible for calls) to 5 (perfect for calls)
+              Rate each category from 1 (poor) to 5 (excellent)
             </p>
             
             <StarRating

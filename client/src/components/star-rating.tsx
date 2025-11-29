@@ -20,7 +20,7 @@ export function StarRating({ value, onChange, readonly = false, label, className
     <div className={cn("flex items-center gap-2", className)}>
       {label && <span className="text-sm font-medium min-w-[120px]">{label}</span>}
       <div className="flex gap-1">
-        {[0, 1, 2, 3, 4, 5].map((star) => (
+        {[1, 2, 3, 4, 5].map((star) => (
           <button
             key={star}
             type="button"
@@ -36,7 +36,7 @@ export function StarRating({ value, onChange, readonly = false, label, className
             <Star
               className={cn(
                 "w-5 h-5 transition-all duration-150",
-                value >= star && star > 0 ? "fill-amber-400 text-amber-400" : "fill-transparent text-muted-foreground/40"
+                value >= star ? "fill-amber-400 text-amber-400" : "fill-transparent text-muted-foreground/40"
               )}
             />
           </button>

@@ -19,10 +19,10 @@ export const locations = pgTable("locations", {
 export const ratings = pgTable("ratings", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   locationId: varchar("location_id").notNull().references(() => locations.id),
-  noiseLevel: integer("noise_level").notNull(), // 0-5
-  wifiQuality: integer("wifi_quality").notNull(), // 0-5
-  privacy: integer("privacy").notNull(), // 0-5
-  coffeeQuality: integer("coffee_quality").notNull(), // 0-5
+  noiseLevel: integer("noise_level").notNull(), // 1-5
+  wifiQuality: integer("wifi_quality").notNull(), // 1-5
+  privacy: integer("privacy").notNull(), // 1-5
+  coffeeQuality: integer("coffee_quality").notNull(), // 1-5
 });
 
 export const insertLocationSchema = createInsertSchema(locations).omit({
@@ -32,10 +32,10 @@ export const insertLocationSchema = createInsertSchema(locations).omit({
 export const insertRatingSchema = createInsertSchema(ratings).omit({
   id: true,
 }).extend({
-  noiseLevel: z.number().min(0).max(5),
-  wifiQuality: z.number().min(0).max(5),
-  privacy: z.number().min(0).max(5),
-  coffeeQuality: z.number().min(0).max(5),
+  noiseLevel: z.number().min(1).max(5),
+  wifiQuality: z.number().min(1).max(5),
+  privacy: z.number().min(1).max(5),
+  coffeeQuality: z.number().min(1).max(5),
 });
 
 export type InsertLocation = z.infer<typeof insertLocationSchema>;
