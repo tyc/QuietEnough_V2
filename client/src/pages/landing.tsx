@@ -1,20 +1,28 @@
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { MapPin, Wifi, Volume2, Lock, Coffee, Star } from "lucide-react";
+import { MapPin, Wifi, Volume2, Lock, Coffee, Star, Play } from "lucide-react";
 
 export default function Landing() {
   return (
     <div className="min-h-screen bg-gradient-to-b from-background to-muted">
-      <header className="container mx-auto px-4 py-6 flex items-center justify-between">
+      <header className="container mx-auto px-4 py-6 flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-2">
           <div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center">
             <MapPin className="w-6 h-6 text-primary-foreground" />
           </div>
           <span className="text-2xl font-bold">Quiet Enough?</span>
         </div>
-        <Button asChild data-testid="button-login-header">
-          <a href="/api/login">Sign In</a>
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" asChild data-testid="button-try-demo-header">
+            <a href="/api/demo-login">
+              <Play className="w-4 h-4 mr-1" />
+              Try Demo
+            </a>
+          </Button>
+          <Button asChild data-testid="button-login-header">
+            <a href="/api/login">Sign In</a>
+          </Button>
+        </div>
       </header>
 
       <main className="container mx-auto px-4 py-16">
@@ -28,9 +36,17 @@ export default function Landing() {
             Discover and rate coffee shops, coworking spaces, and quiet locations 
             perfect for your next video conference. Never worry about background noise again.
           </p>
-          <Button size="lg" asChild data-testid="button-get-started">
-            <a href="/api/login">Get Started</a>
-          </Button>
+          <div className="flex items-center justify-center gap-4 flex-wrap">
+            <Button size="lg" asChild data-testid="button-get-started">
+              <a href="/api/login">Get Started</a>
+            </Button>
+            <Button size="lg" variant="outline" asChild data-testid="button-try-demo">
+              <a href="/api/demo-login">
+                <Play className="w-5 h-5 mr-2" />
+                Try Demo (10 min)
+              </a>
+            </Button>
+          </div>
         </div>
 
         <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 mb-16">

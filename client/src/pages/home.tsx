@@ -10,7 +10,8 @@ import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
-import { Plus, MapPin, Navigation, Loader2, LogOut, User } from "lucide-react";
+import { Plus, MapPin, Navigation, Loader2, LogOut, User, Clock } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
@@ -38,8 +39,45 @@ export default function Home() {
   const [clickedCoords, setClickedCoords] = useState<{ lat: number; lng: number } | undefined>();
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [isLocating, setIsLocating] = useState(false);
+  const [demoTimeLeft, setDemoTimeLeft] = useState<number | null>(null);
   const { toast } = useToast();
   const { user } = useAuth();
+
+  const isDemo = user?.id === "demo-user";
+
+  useEffect(() => {
+    if (!isDemo) return;
+
+    const checkDemoExpiry = () => {
+      const demoStart = sessionStorage.getItem("demoStartTime");
+      if (!demoStart) {
+        sessionStorage.setItem("demoStartTime", Date.now().toString());
+      }
+      const startTime = parseInt(sessionStorage.getItem("demoStartTime") || Date.now().toString());
+      const elapsed = Date.now() - startTime;
+      const remaining = Math.max(0, 10 * 60 * 1000 - elapsed);
+      setDemoTimeLeft(Math.ceil(remaining / 1000));
+
+      if (remaining <= 0) {
+        sessionStorage.removeItem("demoStartTime");
+        toast({
+          title: "Demo session expired",
+          description: "Your 10-minute demo has ended. Sign in to continue using the app.",
+        });
+        window.location.href = "/api/logout";
+      }
+    };
+
+    checkDemoExpiry();
+    const interval = setInterval(checkDemoExpiry, 1000);
+    return () => clearInterval(interval);
+  }, [isDemo, toast]);
+
+  const formatTime = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins}:${secs.toString().padStart(2, "0")}`;
+  };
 
   const getUserInitials = () => {
     if (user?.firstName && user?.lastName) {
@@ -238,6 +276,12 @@ export default function Home() {
               <h1 className="text-xl font-bold">Quiet Enough?</h1>
             </div>
             <div className="flex items-center gap-2">
+              {isDemo && demoTimeLeft !== null && (
+                <Badge variant="secondary" className="text-xs" data-testid="badge-demo-timer">
+                  <Clock className="w-3 h-3 mr-1" />
+                  Demo: {formatTime(demoTimeLeft)}
+                </Badge>
+              )}
               <Button
                 size="sm"
                 variant={userLocation ? "secondary" : "outline"}

@@ -117,14 +117,59 @@ export async function setupAuth(app: Express) {
   });
 
   app.get("/api/logout", (req, res) => {
+    const user = req.user as any;
+    const isDemo = user?.claims?.sub === "demo-user";
+    
     req.logout(() => {
-      res.redirect(
-        client.buildEndSessionUrl(config, {
-          client_id: process.env.REPL_ID!,
-          post_logout_redirect_uri: `${req.protocol}://${req.hostname}`,
-        }).href
-      );
+      if (isDemo) {
+        res.redirect("/");
+      } else {
+        res.redirect(
+          client.buildEndSessionUrl(config, {
+            client_id: process.env.REPL_ID!,
+            post_logout_redirect_uri: `${req.protocol}://${req.hostname}`,
+          }).href
+        );
+      }
     });
+  });
+
+  app.get("/api/demo-login", async (req, res) => {
+    try {
+      const demoUser = await storage.upsertUser({
+        id: "demo-user",
+        email: "demo@quietenough.app",
+        firstName: "Demo",
+        lastName: "User",
+        profileImageUrl: null,
+      });
+
+      const now = Math.floor(Date.now() / 1000);
+      const expiresAt = now + 10 * 60;
+
+      const sessionUser = {
+        claims: {
+          sub: "demo-user",
+          email: "demo@quietenough.app",
+          first_name: "Demo",
+          last_name: "User",
+          profile_image_url: null,
+        },
+        expires_at: expiresAt,
+        isDemo: true,
+      };
+
+      req.login(sessionUser, (err) => {
+        if (err) {
+          console.error("Demo login error:", err);
+          return res.status(500).json({ message: "Failed to start demo session" });
+        }
+        res.redirect("/");
+      });
+    } catch (error) {
+      console.error("Demo login error:", error);
+      res.status(500).json({ message: "Failed to start demo session" });
+    }
   });
 }
 
