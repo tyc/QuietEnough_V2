@@ -1,7 +1,6 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -19,10 +18,38 @@ interface AddLocationDialogProps {
   initialCoords?: { lat: number; lng: number };
 }
 
-const formSchema = insertLocationSchema.extend({
+const formSchema = z.object({
+  name: z.string().min(1, "Name is required"),
+  type: z.string().min(1, "Type is required"),
+  street: z.string().min(1, "Street is required"),
+  city: z.string().min(1, "City is required"),
+  postalCode: z.string().optional(),
+  country: z.string().min(1, "Country is required"),
+  openingHours: z.string().min(1, "Opening hours is required"),
+  photo: z.string(),
+  typicalCost: z.string().min(1, "Typical cost is required"),
+  numberOfTables: z.number().min(1),
   latitude: z.number(),
   longitude: z.number(),
 });
+
+const COUNTRIES = [
+  { code: "de", name: "Germany" },
+  { code: "at", name: "Austria" },
+  { code: "ch", name: "Switzerland" },
+  { code: "us", name: "United States" },
+  { code: "gb", name: "United Kingdom" },
+  { code: "fr", name: "France" },
+  { code: "nl", name: "Netherlands" },
+  { code: "be", name: "Belgium" },
+  { code: "es", name: "Spain" },
+  { code: "it", name: "Italy" },
+  { code: "pl", name: "Poland" },
+  { code: "cz", name: "Czech Republic" },
+  { code: "dk", name: "Denmark" },
+  { code: "se", name: "Sweden" },
+  { code: "no", name: "Norway" },
+];
 
 export function AddLocationDialog({ open, onOpenChange, onSubmit, initialCoords }: AddLocationDialogProps) {
   const [photoPreview, setPhotoPreview] = useState<string>("");
@@ -35,7 +62,10 @@ export function AddLocationDialog({ open, onOpenChange, onSubmit, initialCoords 
     defaultValues: {
       name: "",
       type: "coffee_shop",
-      address: "",
+      street: "",
+      city: "",
+      postalCode: "",
+      country: "de",
       openingHours: "",
       photo: "",
       typicalCost: "",
@@ -45,14 +75,41 @@ export function AddLocationDialog({ open, onOpenChange, onSubmit, initialCoords 
     },
   });
 
-  // Geocode address using OpenStreetMap Nominatim
-  const geocodeAddress = async (address: string) => {
-    if (!address || address.length < 5) return;
+  // Geocode address using OpenStreetMap Nominatim with structured query
+  const geocodeAddress = async () => {
+    const street = form.getValues("street");
+    const city = form.getValues("city");
+    const postalCode = form.getValues("postalCode");
+    const countryCode = form.getValues("country");
+
+    if (!street || !city) {
+      toast({
+        title: "Missing address information",
+        description: "Please enter at least a street and city.",
+        variant: "destructive",
+      });
+      return;
+    }
     
     setIsGeocoding(true);
     try {
+      // Build structured query parameters
+      const params = new URLSearchParams({
+        format: "json",
+        limit: "1",
+        addressdetails: "1",
+      });
+
+      // Add structured address components
+      params.append("street", street);
+      params.append("city", city);
+      if (postalCode) {
+        params.append("postalcode", postalCode);
+      }
+      params.append("countrycodes", countryCode);
+
       const response = await fetch(
-        `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(address)}&limit=1`,
+        `https://nominatim.openstreetmap.org/search?${params.toString()}`,
         {
           headers: {
             'User-Agent': 'ConferenceSpot/1.0'
@@ -62,20 +119,43 @@ export function AddLocationDialog({ open, onOpenChange, onSubmit, initialCoords 
       const data = await response.json();
       
       if (data && data.length > 0) {
-        const { lat, lon } = data[0];
+        const { lat, lon, display_name } = data[0];
         form.setValue("latitude", parseFloat(lat));
         form.setValue("longitude", parseFloat(lon));
-        setGeocodedAddress(address);
+        setGeocodedAddress(display_name);
         toast({
           title: "Location found!",
           description: "Address has been located on the map.",
         });
       } else {
-        toast({
-          title: "Address not found",
-          description: "Please enter a more specific address or click on the map to set location.",
-          variant: "destructive",
-        });
+        // Fallback to free-form search if structured fails
+        const fullAddress = `${street}, ${postalCode || ""} ${city}`.trim();
+        const fallbackResponse = await fetch(
+          `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(fullAddress)}&countrycodes=${countryCode}&limit=1`,
+          {
+            headers: {
+              'User-Agent': 'ConferenceSpot/1.0'
+            }
+          }
+        );
+        const fallbackData = await fallbackResponse.json();
+        
+        if (fallbackData && fallbackData.length > 0) {
+          const { lat, lon, display_name } = fallbackData[0];
+          form.setValue("latitude", parseFloat(lat));
+          form.setValue("longitude", parseFloat(lon));
+          setGeocodedAddress(display_name);
+          toast({
+            title: "Location found!",
+            description: "Address has been located on the map.",
+          });
+        } else {
+          toast({
+            title: "Address not found",
+            description: "Please check the address details or click on the map to set location manually.",
+            variant: "destructive",
+          });
+        }
       }
     } catch (error) {
       console.error("Geocoding error:", error);
@@ -95,7 +175,10 @@ export function AddLocationDialog({ open, onOpenChange, onSubmit, initialCoords 
       form.reset({
         name: "",
         type: "coffee_shop",
-        address: "",
+        street: "",
+        city: "",
+        postalCode: "",
+        country: "de",
         openingHours: "",
         photo: "",
         typicalCost: "",
@@ -127,11 +210,33 @@ export function AddLocationDialog({ open, onOpenChange, onSubmit, initialCoords 
   };
 
   const handleSubmit = (data: z.infer<typeof formSchema>) => {
-    onSubmit(data);
+    // Combine address components into a single address string
+    const countryName = COUNTRIES.find(c => c.code === data.country)?.name || data.country;
+    const addressParts = [data.street];
+    if (data.postalCode) addressParts.push(data.postalCode);
+    addressParts.push(data.city);
+    addressParts.push(countryName);
+    const fullAddress = addressParts.join(", ");
+
+    const locationData: InsertLocation = {
+      name: data.name,
+      type: data.type,
+      address: fullAddress,
+      openingHours: data.openingHours,
+      photo: data.photo,
+      typicalCost: data.typicalCost,
+      numberOfTables: data.numberOfTables,
+      latitude: data.latitude,
+      longitude: data.longitude,
+    };
+
+    onSubmit(locationData);
     form.reset();
     setPhotoPreview("");
     onOpenChange(false);
   };
+
+  const canGeocode = form.watch("street") && form.watch("city");
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -178,39 +283,102 @@ export function AddLocationDialog({ open, onOpenChange, onSubmit, initialCoords 
               )}
             />
 
-            <FormField
-              control={form.control}
-              name="address"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Address</FormLabel>
-                  <div className="flex gap-2">
-                    <FormControl>
-                      <Input placeholder="e.g., 123 Main St, San Francisco, CA" {...field} data-testid="input-address" />
-                    </FormControl>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => geocodeAddress(field.value)}
-                      disabled={isGeocoding || !field.value || field.value.length < 5}
-                      data-testid="button-locate-address"
-                    >
-                      {isGeocoding ? (
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                      ) : (
-                        <MapPin className="w-4 h-4" />
-                      )}
-                    </Button>
-                  </div>
-                  {geocodedAddress && form.getValues("latitude") !== 0 && (
-                    <p className="text-xs text-green-600 dark:text-green-400 mt-1">
-                      Location found at coordinates: {form.getValues("latitude").toFixed(4)}, {form.getValues("longitude").toFixed(4)}
-                    </p>
+            {/* Structured Address Fields */}
+            <div className="space-y-3 p-4 border rounded-lg bg-muted/30">
+              <div className="flex items-center justify-between">
+                <h4 className="text-sm font-medium">Address Details</h4>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={geocodeAddress}
+                  disabled={isGeocoding || !canGeocode}
+                  data-testid="button-locate-address"
+                >
+                  {isGeocoding ? (
+                    <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                  ) : (
+                    <MapPin className="w-4 h-4 mr-2" />
                   )}
-                  <FormMessage />
-                </FormItem>
+                  Locate on Map
+                </Button>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <FormField
+                  control={form.control}
+                  name="street"
+                  render={({ field }) => (
+                    <FormItem className="col-span-full">
+                      <FormLabel>Street & House Number</FormLabel>
+                      <FormControl>
+                        <Input placeholder="e.g., Alexanderplatz 1" {...field} data-testid="input-street" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="postalCode"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Postal Code</FormLabel>
+                      <FormControl>
+                        <Input placeholder="e.g., 10178" {...field} data-testid="input-postal-code" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="city"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>City</FormLabel>
+                      <FormControl>
+                        <Input placeholder="e.g., Berlin" {...field} data-testid="input-city" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="country"
+                  render={({ field }) => (
+                    <FormItem className="col-span-full md:col-span-1">
+                      <FormLabel>Country</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl>
+                          <SelectTrigger data-testid="select-country">
+                            <SelectValue placeholder="Select country" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {COUNTRIES.map((country) => (
+                            <SelectItem key={country.code} value={country.code}>
+                              {country.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              {geocodedAddress && form.getValues("latitude") !== 0 && (
+                <p className="text-xs text-green-600 dark:text-green-400 mt-2">
+                  Found: {geocodedAddress}
+                </p>
               )}
-            />
+            </div>
 
             <FormField
               control={form.control}
@@ -233,7 +401,7 @@ export function AddLocationDialog({ open, onOpenChange, onSubmit, initialCoords 
                 <FormItem>
                   <FormLabel>Typical Cost</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g., $5-15" {...field} data-testid="input-cost" />
+                    <Input placeholder="e.g., €5-15" {...field} data-testid="input-cost" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -288,20 +456,39 @@ export function AddLocationDialog({ open, onOpenChange, onSubmit, initialCoords 
                           </Button>
                         </div>
                       ) : (
-                        <label className="flex flex-col items-center justify-center w-full h-48 border-2 border-dashed border-border rounded-lg cursor-pointer hover-elevate">
-                          <div className="flex flex-col items-center justify-center gap-2">
-                            <Upload className="w-8 h-8 text-muted-foreground" />
-                            <p className="text-sm text-muted-foreground">Click to upload photo</p>
-                          </div>
-                          <input
+                        <div className="border-2 border-dashed rounded-lg p-6 text-center">
+                          <Upload className="w-8 h-8 mx-auto mb-2 text-muted-foreground" />
+                          <p className="text-sm text-muted-foreground mb-2">
+                            Click to upload or drag and drop
+                          </p>
+                          <Input
                             type="file"
                             accept="image/*"
                             className="hidden"
+                            id="photo-upload"
                             onChange={handlePhotoUpload}
                             data-testid="input-photo"
                           />
-                        </label>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => document.getElementById("photo-upload")?.click()}
+                            data-testid="button-upload-photo"
+                          >
+                            Choose File
+                          </Button>
+                        </div>
                       )}
+                      <Input
+                        placeholder="Or paste image URL"
+                        value={field.value}
+                        onChange={(e) => {
+                          field.onChange(e.target.value);
+                          setPhotoPreview(e.target.value);
+                        }}
+                        data-testid="input-photo-url"
+                      />
                     </div>
                   </FormControl>
                   <FormMessage />
@@ -309,25 +496,57 @@ export function AddLocationDialog({ open, onOpenChange, onSubmit, initialCoords 
               )}
             />
 
-            {initialCoords && (
-              <div className="p-3 bg-muted/50 rounded-lg text-sm">
-                <p className="text-muted-foreground">
-                  Location: {initialCoords.lat.toFixed(4)}, {initialCoords.lng.toFixed(4)}
-                </p>
-              </div>
-            )}
+            {/* Hidden fields for coordinates */}
+            <div className="grid grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="latitude"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Latitude</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="number"
+                        step="any"
+                        {...field}
+                        onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
+                        data-testid="input-latitude"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="longitude"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Longitude</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="number"
+                        step="any"
+                        {...field}
+                        onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
+                        data-testid="input-longitude"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
 
-            <div className="flex gap-3 pt-4">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => onOpenChange(false)}
-                className="flex-1"
-                data-testid="button-cancel-add"
-              >
+            <p className="text-xs text-muted-foreground">
+              Click "Locate on Map" to find coordinates from the address, or click on the map to set location manually.
+            </p>
+
+            <div className="flex justify-end gap-3 pt-4">
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)} data-testid="button-cancel">
                 Cancel
               </Button>
-              <Button type="submit" className="flex-1" data-testid="button-submit-location">
+              <Button type="submit" data-testid="button-submit-location">
                 Add Location
               </Button>
             </div>
