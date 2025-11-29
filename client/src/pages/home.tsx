@@ -146,7 +146,7 @@ export default function Home() {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <MapPin className="w-6 h-6 text-primary" />
-              <h1 className="text-xl font-bold">ConferenceSpot</h1>
+              <h1 className="text-xl font-bold">Quiet Enough?</h1>
             </div>
             <Button
               size="sm"

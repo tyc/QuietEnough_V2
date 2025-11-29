@@ -1,8 +1,8 @@
-# ConferenceSpot - Video Conference Location Rating Platform
+# Quiet Enough? - Video Conference Location Rating Platform
 
 ## Overview
 
-ConferenceSpot is a location discovery platform for finding and rating venues suitable for video conferences. Users can browse coffee shops, coworking spaces, and quiet locations on an interactive map, view detailed ratings across multiple criteria (noise level, WiFi quality, privacy, coffee quality), and contribute their own ratings and locations. The application features a map-centric interface with a sidebar for location browsing and filtering, drawing inspiration from location discovery apps like Airbnb and Google Maps.
+Quiet Enough? is a location discovery platform for finding and rating venues suitable for video conferences. Users can browse coffee shops, coworking spaces, and quiet locations on an interactive map, view detailed ratings across multiple criteria (noise level, WiFi quality, privacy, coffee quality), and contribute their own ratings and locations. The application features a map-centric interface with a sidebar for location browsing and filtering, drawing inspiration from location discovery apps like Airbnb and Google Maps.
 
 ## User Preferences
 

@@ -112,7 +112,7 @@ export function AddLocationDialog({ open, onOpenChange, onSubmit, initialCoords 
         `https://nominatim.openstreetmap.org/search?${params.toString()}`,
         {
           headers: {
-            'User-Agent': 'ConferenceSpot/1.0'
+            'User-Agent': 'QuietEnough/1.0'
           }
         }
       );
@@ -134,7 +134,7 @@ export function AddLocationDialog({ open, onOpenChange, onSubmit, initialCoords 
           `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(fullAddress)}&countrycodes=${countryCode}&limit=1`,
           {
             headers: {
-              'User-Agent': 'ConferenceSpot/1.0'
+              'User-Agent': 'QuietEnough/1.0'
             }
           }
         );
