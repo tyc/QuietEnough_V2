@@ -296,7 +296,7 @@ export default function Home() {
               <MapPin className="w-6 h-6 text-primary" />
               <h1 className="text-xl font-bold">Quiet Enough?</h1>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1 flex-wrap">
               {isDemo && demoTimeLeft !== null && (
                 <Badge variant="secondary" className="text-xs" data-testid="badge-demo-timer">
                   <Clock className="w-3 h-3 mr-1" />
@@ -360,14 +360,14 @@ export default function Home() {
                 </DropdownMenuContent>
               </DropdownMenu>
               <Button
-                size="sm"
+                size="icon"
                 variant="outline"
                 asChild
                 data-testid="button-logout"
+                title="Log out"
               >
                 <a href="/api/logout">
-                  <LogOut className="w-4 h-4 mr-1" />
-                  Log out
+                  <LogOut className="w-4 h-4" />
                 </a>
               </Button>
             </div>
