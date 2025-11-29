@@ -9,7 +9,8 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { insertLocationSchema, InsertLocation } from "@shared/schema";
 import { z } from "zod";
 import { useState, useEffect } from "react";
-import { Upload, X } from "lucide-react";
+import { Upload, X, MapPin, Loader2 } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
 interface AddLocationDialogProps {
   open: boolean;
@@ -25,6 +26,9 @@ const formSchema = insertLocationSchema.extend({
 
 export function AddLocationDialog({ open, onOpenChange, onSubmit, initialCoords }: AddLocationDialogProps) {
   const [photoPreview, setPhotoPreview] = useState<string>("");
+  const [isGeocoding, setIsGeocoding] = useState(false);
+  const [geocodedAddress, setGeocodedAddress] = useState<string>("");
+  const { toast } = useToast();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -41,6 +45,50 @@ export function AddLocationDialog({ open, onOpenChange, onSubmit, initialCoords 
     },
   });
 
+  // Geocode address using OpenStreetMap Nominatim
+  const geocodeAddress = async (address: string) => {
+    if (!address || address.length < 5) return;
+    
+    setIsGeocoding(true);
+    try {
+      const response = await fetch(
+        `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(address)}&limit=1`,
+        {
+          headers: {
+            'User-Agent': 'ConferenceSpot/1.0'
+          }
+        }
+      );
+      const data = await response.json();
+      
+      if (data && data.length > 0) {
+        const { lat, lon } = data[0];
+        form.setValue("latitude", parseFloat(lat));
+        form.setValue("longitude", parseFloat(lon));
+        setGeocodedAddress(address);
+        toast({
+          title: "Location found!",
+          description: "Address has been located on the map.",
+        });
+      } else {
+        toast({
+          title: "Address not found",
+          description: "Please enter a more specific address or click on the map to set location.",
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      console.error("Geocoding error:", error);
+      toast({
+        title: "Geocoding failed",
+        description: "Could not locate address. Please try again or click on the map.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsGeocoding(false);
+    }
+  };
+
   // Reset form when dialog opens or coords change
   useEffect(() => {
     if (open) {
@@ -56,6 +104,7 @@ export function AddLocationDialog({ open, onOpenChange, onSubmit, initialCoords 
         longitude: initialCoords?.lng || 0,
       });
       setPhotoPreview("");
+      setGeocodedAddress("");
     }
   }, [open, initialCoords, form]);
 
@@ -135,9 +184,29 @@ export function AddLocationDialog({ open, onOpenChange, onSubmit, initialCoords 
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Address</FormLabel>
-                  <FormControl>
-                    <Input placeholder="e.g., 123 Main St, San Francisco, CA" {...field} data-testid="input-address" />
-                  </FormControl>
+                  <div className="flex gap-2">
+                    <FormControl>
+                      <Input placeholder="e.g., 123 Main St, San Francisco, CA" {...field} data-testid="input-address" />
+                    </FormControl>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => geocodeAddress(field.value)}
+                      disabled={isGeocoding || !field.value || field.value.length < 5}
+                      data-testid="button-locate-address"
+                    >
+                      {isGeocoding ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <MapPin className="w-4 h-4" />
+                      )}
+                    </Button>
+                  </div>
+                  {geocodedAddress && form.getValues("latitude") !== 0 && (
+                    <p className="text-xs text-green-600 dark:text-green-400 mt-1">
+                      Location found at coordinates: {form.getValues("latitude").toFixed(4)}, {form.getValues("longitude").toFixed(4)}
+                    </p>
+                  )}
                   <FormMessage />
                 </FormItem>
               )}
