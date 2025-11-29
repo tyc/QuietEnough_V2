@@ -80,6 +80,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Delete location
+  app.delete("/api/locations/:id", async (req, res) => {
+    try {
+      const deleted = await storage.deleteLocation(req.params.id);
+      if (!deleted) {
+        return res.status(404).json({ error: "Location not found" });
+      }
+      res.status(200).json({ success: true, message: "Location deleted" });
+    } catch (error) {
+      console.error("Error deleting location:", error);
+      res.status(500).json({ error: "Failed to delete location" });
+    }
+  });
+
   const httpServer = createServer(app);
 
   return httpServer;

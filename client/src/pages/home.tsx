@@ -94,6 +94,29 @@ export default function Home() {
     },
   });
 
+  const deleteLocationMutation = useMutation({
+    mutationFn: async (locationId: string) => {
+      return apiRequest("DELETE", `/api/locations/${locationId}`);
+    },
+    onSuccess: () => {
+      // Clear selected location if it was deleted
+      setSelectedLocation(null);
+      // Invalidate all queries to refresh the list
+      queryClient.invalidateQueries({ queryKey: ["/api/locations"], exact: false });
+      toast({
+        title: "Deleted",
+        description: "Location has been removed",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to delete location. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleMapClick = (coords: { lat: number; lng: number }) => {
     setClickedCoords(coords);
     setAddLocationOpen(true);
@@ -191,6 +214,8 @@ export default function Home() {
                     location={selectedLocation}
                     variant="expanded"
                     onRate={() => handleOpenRating(selectedLocation)}
+                    onDelete={() => deleteLocationMutation.mutate(selectedLocation.id)}
+                    isDeleting={deleteLocationMutation.isPending}
                     className="mb-6"
                   />
                 )}
@@ -202,6 +227,8 @@ export default function Home() {
                       location={location}
                       variant="compact"
                       onExpand={() => setSelectedLocation(location)}
+                      onDelete={() => deleteLocationMutation.mutate(location.id)}
+                      isDeleting={deleteLocationMutation.isPending}
                     />
                   ))}
               </>

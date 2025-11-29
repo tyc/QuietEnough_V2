@@ -1,7 +1,18 @@
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { MapPin, Clock, DollarSign, Table2, Coffee, Wifi, Volume2, Lock } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { MapPin, Clock, DollarSign, Table2, Coffee, Trash2 } from "lucide-react";
 import { LocationWithRatings } from "@shared/schema";
 import { StarRating } from "./star-rating";
 import { cn } from "@/lib/utils";
@@ -11,10 +22,12 @@ interface LocationCardProps {
   variant?: "compact" | "expanded";
   onExpand?: () => void;
   onRate?: () => void;
+  onDelete?: () => void;
+  isDeleting?: boolean;
   className?: string;
 }
 
-export function LocationCard({ location, variant = "compact", onExpand, onRate, className }: LocationCardProps) {
+export function LocationCard({ location, variant = "compact", onExpand, onRate, onDelete, isDeleting, className }: LocationCardProps) {
   const typeLabels: Record<string, string> = {
     coffee_shop: "Coffee Shop",
     coworking: "Coworking",
@@ -52,9 +65,43 @@ export function LocationCard({ location, variant = "compact", onExpand, onRate, 
               <h3 className="font-semibold text-base truncate" data-testid={`text-location-name-${location.id}`}>
                 {location.name}
               </h3>
-              <span className={cn("text-lg font-bold flex-shrink-0", getScoreColor(location.overallScore))}>
-                {location.overallScore.toFixed(1)}
-              </span>
+              <div className="flex items-center gap-2 flex-shrink-0">
+                <span className={cn("text-lg font-bold", getScoreColor(location.overallScore))}>
+                  {location.overallScore.toFixed(1)}
+                </span>
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-7 w-7"
+                      onClick={(e) => e.stopPropagation()}
+                      disabled={isDeleting}
+                      data-testid={`button-delete-${location.id}`}
+                    >
+                      <Trash2 className="w-4 h-4 text-muted-foreground hover:text-destructive" />
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent onClick={(e) => e.stopPropagation()}>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Delete Location</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        Are you sure you want to delete "{location.name}"? This action cannot be undone and will also remove all ratings for this location.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel data-testid="button-cancel-delete">Cancel</AlertDialogCancel>
+                      <AlertDialogAction
+                        onClick={onDelete}
+                        className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                        data-testid="button-confirm-delete"
+                      >
+                        Delete
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              </div>
             </div>
             <div className="flex items-center gap-2 mb-2">
               <Badge variant="secondary" className="text-xs gap-1">
@@ -161,13 +208,45 @@ export function LocationCard({ location, variant = "compact", onExpand, onRate, 
           </div>
         </div>
 
-        <Button
-          className="w-full"
-          onClick={onRate}
-          data-testid="button-rate-location"
-        >
-          Rate this location
-        </Button>
+        <div className="flex gap-3">
+          <Button
+            className="flex-1"
+            onClick={onRate}
+            data-testid="button-rate-location"
+          >
+            Rate this location
+          </Button>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button
+                variant="outline"
+                size="icon"
+                disabled={isDeleting}
+                data-testid={`button-delete-expanded-${location.id}`}
+              >
+                <Trash2 className="w-4 h-4 text-destructive" />
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Delete Location</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Are you sure you want to delete "{location.name}"? This action cannot be undone and will also remove all ratings for this location.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel data-testid="button-cancel-delete">Cancel</AlertDialogCancel>
+                <AlertDialogAction
+                  onClick={onDelete}
+                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  data-testid="button-confirm-delete"
+                >
+                  Delete
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </div>
       </div>
     </Card>
   );

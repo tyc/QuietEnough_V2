@@ -16,6 +16,7 @@ export interface IStorage {
   }): Promise<LocationWithRatings[]>;
   getLocation(id: string): Promise<LocationWithRatings | undefined>;
   createLocation(location: InsertLocation): Promise<Location>;
+  deleteLocation(id: string): Promise<boolean>;
   
   // Ratings
   createRating(rating: InsertRating): Promise<Rating>;
@@ -79,6 +80,19 @@ export class MemStorage implements IStorage {
     const location: Location = { ...insertLocation, id };
     this.locations.set(id, location);
     return location;
+  }
+
+  async deleteLocation(id: string): Promise<boolean> {
+    const exists = this.locations.has(id);
+    if (exists) {
+      this.locations.delete(id);
+      // Also delete associated ratings
+      const ratingsToDelete = Array.from(this.ratings.entries())
+        .filter(([_, rating]) => rating.locationId === id)
+        .map(([key]) => key);
+      ratingsToDelete.forEach(key => this.ratings.delete(key));
+    }
+    return exists;
   }
 
   async createRating(insertRating: InsertRating): Promise<Rating> {
