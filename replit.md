@@ -8,7 +8,30 @@ Quiet Enough? is a location discovery platform for finding and rating venues sui
 
 Preferred communication style: Simple, everyday language.
 
+## Recent Changes
+
+- **Authentication**: Added Replit Auth for user authentication with landing page for logged-out users
+- **Near Me Feature**: Implemented browser geolocation to find nearby locations, sorted by distance
+- **User Location**: User's location displayed on map with distinct blue marker
+- **Distance Display**: Location cards show distance from user's current position
+
 ## System Architecture
+
+### Authentication
+
+**Replit Auth Integration:**
+- OpenID Connect (OIDC) authentication flow via Replit
+- Session storage in PostgreSQL for persistence
+- Users table stores profile information (id, email, name, profile image)
+- Landing page shown to unauthenticated users with sign-in prompt
+- Home page (map view) shown to authenticated users
+- User profile dropdown in header with logout functionality
+
+**Auth Files:**
+- `server/replitAuth.ts` - OIDC setup, session management, auth middleware
+- `client/src/hooks/useAuth.ts` - React hook for auth state
+- `client/src/lib/authUtils.ts` - Auth utility functions
+- `client/src/pages/landing.tsx` - Landing page for logged-out users
 
 ### Frontend Architecture
 
@@ -28,12 +51,13 @@ Preferred communication style: Simple, everyday language.
 - Component library following the "New York" shadcn/ui style variant
 
 **Key UI Components:**
-- **MapView**: Interactive Leaflet-based map with custom markers for locations
-- **LocationCard**: Two variants (compact/expanded) for displaying location information with ratings
+- **MapView**: Interactive Leaflet-based map with custom markers for locations and user position
+- **LocationCard**: Two variants (compact/expanded) for displaying location information with ratings and distance
 - **SearchFilterPanel**: Multi-criteria filtering (search text, location type, minimum rating)
-- **StarRating**: Reusable 0-5 star rating component with interactive and readonly modes
+- **StarRating**: Reusable 1-5 star rating component with interactive and readonly modes
 - **AddLocationDialog**: Modal form for creating new locations with map coordinate capture
 - **RateLocationDialog**: Modal form for submitting ratings across four categories
+- **Landing**: Marketing landing page for unauthenticated users
 
 **Layout Strategy:**
 - Map-first architecture with 60-70% viewport width on desktop
