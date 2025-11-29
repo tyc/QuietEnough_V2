@@ -459,7 +459,14 @@ export default function Home() {
 
       {/* Map */}
       <div className="flex-1 relative">
-        {!isLoading && sortedLocations.length > 0 ? (
+        {isLoading ? (
+          <div className="h-full w-full flex items-center justify-center bg-muted">
+            <div className="text-center">
+              <MapPin className="w-16 h-16 mx-auto text-muted-foreground/30 mb-4" />
+              <p className="text-muted-foreground">Loading map...</p>
+            </div>
+          </div>
+        ) : (
           <MapView
             locations={sortedLocations}
             selectedLocation={selectedLocation}
@@ -467,15 +474,6 @@ export default function Home() {
             onMapClick={handleMapClick}
             userLocation={userLocation}
           />
-        ) : (
-          <div className="h-full w-full flex items-center justify-center bg-muted">
-            <div className="text-center">
-              <MapPin className="w-16 h-16 mx-auto text-muted-foreground/30 mb-4" />
-              <p className="text-muted-foreground">
-                {isLoading ? "Loading map..." : "Add your first location to see it on the map"}
-              </p>
-            </div>
-          </div>
         )}
       </div>
 

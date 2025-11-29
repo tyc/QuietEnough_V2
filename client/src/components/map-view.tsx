@@ -1,7 +1,7 @@
-import { MapContainer, TileLayer, Marker, Popup, useMapEvents } from "react-leaflet";
+import { MapContainer, TileLayer, Marker, Popup, useMapEvents, useMap } from "react-leaflet";
 import { LocationWithRatings } from "@shared/schema";
 import L from "leaflet";
-import { useEffect, useState } from "react";
+import { useEffect, useRef } from "react";
 import "leaflet/dist/leaflet.css";
 
 // Fix for default marker icons in React-Leaflet
@@ -38,6 +38,38 @@ function MapClickHandler({ onMapClick }: { onMapClick?: (coords: { lat: number; 
   return null;
 }
 
+function MapController({ 
+  userLocation, 
+  selectedLocation 
+}: { 
+  userLocation?: { lat: number; lng: number } | null;
+  selectedLocation: LocationWithRatings | null;
+}) {
+  const map = useMap();
+  const hasFlownToUser = useRef(false);
+
+  // Fly to selected location when it changes
+  useEffect(() => {
+    if (selectedLocation) {
+      map.flyTo([selectedLocation.latitude, selectedLocation.longitude], 15, {
+        duration: 0.5,
+      });
+    }
+  }, [selectedLocation, map]);
+
+  // Fly to user location when first detected or when clicking "Near me"
+  useEffect(() => {
+    if (userLocation && !selectedLocation) {
+      map.flyTo([userLocation.lat, userLocation.lng], 14, {
+        duration: 0.5,
+      });
+      hasFlownToUser.current = true;
+    }
+  }, [userLocation, map, selectedLocation]);
+
+  return null;
+}
+
 export function MapView({
   locations,
   selectedLocation,
@@ -47,24 +79,6 @@ export function MapView({
   zoom = 13,
   userLocation,
 }: MapViewProps) {
-  const [map, setMap] = useState<L.Map | null>(null);
-
-  useEffect(() => {
-    if (map && selectedLocation) {
-      map.flyTo([selectedLocation.latitude, selectedLocation.longitude], 15, {
-        duration: 0.5,
-      });
-    }
-  }, [selectedLocation, map]);
-
-  useEffect(() => {
-    if (map && userLocation && !selectedLocation) {
-      map.flyTo([userLocation.lat, userLocation.lng], 14, {
-        duration: 0.5,
-      });
-    }
-  }, [userLocation, map, selectedLocation]);
-
   const userLocationIcon = L.divIcon({
     className: "user-location-marker",
     html: `
@@ -139,12 +153,12 @@ export function MapView({
       zoom={zoom}
       style={{ height: "100%", width: "100%" }}
       className="z-0"
-      ref={setMap}
     >
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
+      <MapController userLocation={userLocation} selectedLocation={selectedLocation} />
       {onMapClick && <MapClickHandler onMapClick={onMapClick} />}
       {userLocation && (
         <Marker
