@@ -45,6 +45,27 @@ export default function Home() {
 
   const isDemo = user?.id === "demo-user";
 
+  // Auto-detect user location on app load and center map
+  useEffect(() => {
+    if (!navigator.geolocation) return;
+    
+    setIsLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setUserLocation({
+          lat: position.coords.latitude,
+          lng: position.coords.longitude,
+        });
+        setIsLocating(false);
+      },
+      () => {
+        // Silently fail - user may have denied permission
+        setIsLocating(false);
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  }, []);
+
   useEffect(() => {
     if (!isDemo) return;
 
@@ -331,13 +352,24 @@ export default function Home() {
                   </div>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem asChild>
-                    <a href="/api/logout" className="cursor-pointer" data-testid="button-logout">
+                    <a href="/api/logout" className="cursor-pointer" data-testid="button-logout-dropdown">
                       <LogOut className="w-4 h-4 mr-2" />
                       Sign out
                     </a>
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
+              <Button
+                size="sm"
+                variant="outline"
+                asChild
+                data-testid="button-logout"
+              >
+                <a href="/api/logout">
+                  <LogOut className="w-4 h-4 mr-1" />
+                  Log out
+                </a>
+              </Button>
             </div>
           </div>
           <SearchFilterPanel
