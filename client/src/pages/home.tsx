@@ -124,6 +124,8 @@ export default function Home() {
     }
 
     setIsLocating(true);
+    setSelectedLocation(null);
+    setUserLocation(null);
     navigator.geolocation.getCurrentPosition(
       (position) => {
         setUserLocation({
