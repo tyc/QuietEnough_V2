@@ -143,6 +143,7 @@ const COUNTRIES = [
   { code: "ki", name: "Kiribati" },
   { code: "kp", name: "Korea (North)" },
   { code: "kr", name: "Korea (South)" },
+  { code: "xk", name: "Kosovo" },
   { code: "kw", name: "Kuwait" },
   { code: "kg", name: "Kyrgyzstan" },
   { code: "la", name: "Laos" },
