@@ -106,6 +106,7 @@ Preferred communication style: Simple, everyday language.
 - Uses OpenStreetMap tile layer by default
 - Custom marker icons and clustering capabilities
 - Click-to-add-location functionality
+- **Address Geocoding**: Uses OpenStreetMap Nominatim API (free, no API key required) to convert addresses to map coordinates automatically
 
 **Database:**
 - **PostgreSQL**: Primary data store (configured for Neon serverless)
