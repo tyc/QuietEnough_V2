@@ -4,8 +4,11 @@ import {
   type Rating,
   type InsertRating,
   type LocationWithRatings,
+  locations,
+  ratings,
 } from "@shared/schema";
-import { randomUUID } from "crypto";
+import { db } from "./db";
+import { eq, ilike, and, gte, sql, or } from "drizzle-orm";
 
 export interface IStorage {
   // Locations
@@ -23,28 +26,26 @@ export interface IStorage {
   getRatingsByLocation(locationId: string): Promise<Rating[]>;
 }
 
-export class MemStorage implements IStorage {
-  private locations: Map<string, Location>;
-  private ratings: Map<string, Rating>;
-
-  constructor() {
-    this.locations = new Map();
-    this.ratings = new Map();
-  }
-
+export class DatabaseStorage implements IStorage {
   async getAllLocations(filters?: {
     search?: string;
     type?: string;
     minRating?: number;
   }): Promise<LocationWithRatings[]> {
-    let locationsArray = Array.from(this.locations.values());
+    // Get all locations
+    let allLocations = await db.select().from(locations);
     
-    // Get all locations with ratings first
+    // Apply type filter at DB level if provided
+    if (filters?.type) {
+      allLocations = await db.select().from(locations).where(eq(locations.type, filters.type));
+    }
+    
+    // Get all locations with ratings
     const locationsWithRatings = await Promise.all(
-      locationsArray.map((location) => this.addRatingsToLocation(location))
+      allLocations.map((location) => this.addRatingsToLocation(location))
     );
     
-    // Apply filters
+    // Apply remaining filters
     return locationsWithRatings.filter((location) => {
       // Search filter
       if (filters?.search) {
@@ -53,11 +54,6 @@ export class MemStorage implements IStorage {
           location.name.toLowerCase().includes(searchLower) ||
           location.address.toLowerCase().includes(searchLower);
         if (!matchesSearch) return false;
-      }
-      
-      // Type filter
-      if (filters?.type && location.type !== filters.type) {
-        return false;
       }
       
       // Min rating filter
@@ -70,42 +66,34 @@ export class MemStorage implements IStorage {
   }
 
   async getLocation(id: string): Promise<LocationWithRatings | undefined> {
-    const location = this.locations.get(id);
+    const [location] = await db.select().from(locations).where(eq(locations.id, id));
     if (!location) return undefined;
     return this.addRatingsToLocation(location);
   }
 
   async createLocation(insertLocation: InsertLocation): Promise<Location> {
-    const id = randomUUID();
-    const location: Location = { ...insertLocation, id };
-    this.locations.set(id, location);
+    const [location] = await db
+      .insert(locations)
+      .values(insertLocation)
+      .returning();
     return location;
   }
 
   async deleteLocation(id: string): Promise<boolean> {
-    const exists = this.locations.has(id);
-    if (exists) {
-      this.locations.delete(id);
-      // Also delete associated ratings
-      const ratingsToDelete = Array.from(this.ratings.entries())
-        .filter(([_, rating]) => rating.locationId === id)
-        .map(([key]) => key);
-      ratingsToDelete.forEach(key => this.ratings.delete(key));
-    }
-    return exists;
+    const result = await db.delete(locations).where(eq(locations.id, id)).returning();
+    return result.length > 0;
   }
 
   async createRating(insertRating: InsertRating): Promise<Rating> {
-    const id = randomUUID();
-    const rating: Rating = { ...insertRating, id };
-    this.ratings.set(id, rating);
+    const [rating] = await db
+      .insert(ratings)
+      .values(insertRating)
+      .returning();
     return rating;
   }
 
   async getRatingsByLocation(locationId: string): Promise<Rating[]> {
-    return Array.from(this.ratings.values()).filter(
-      (rating) => rating.locationId === locationId
-    );
+    return db.select().from(ratings).where(eq(ratings.locationId, locationId));
   }
 
   private async addRatingsToLocation(location: Location): Promise<LocationWithRatings> {
@@ -146,4 +134,4 @@ export class MemStorage implements IStorage {
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();
