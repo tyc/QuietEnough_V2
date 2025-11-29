@@ -54,12 +54,14 @@ export function LocationCard({ location, variant = "compact", onExpand, onRate, 
         data-testid={`card-location-${location.id}`}
       >
         <div className="flex gap-3">
-          <img
-            src={location.photo}
-            alt={location.name}
-            className="w-20 h-20 rounded-lg object-cover flex-shrink-0"
-            data-testid={`img-location-photo-${location.id}`}
-          />
+          {location.photo && (
+            <img
+              src={location.photo}
+              alt={location.name}
+              className="w-20 h-20 rounded-lg object-cover flex-shrink-0"
+              data-testid={`img-location-photo-${location.id}`}
+            />
+          )}
           <div className="flex-1 min-w-0">
             <div className="flex items-start justify-between gap-2 mb-1">
               <h3 className="font-semibold text-base truncate" data-testid={`text-location-name-${location.id}`}>
@@ -130,12 +132,14 @@ export function LocationCard({ location, variant = "compact", onExpand, onRate, 
 
   return (
     <Card className={cn("overflow-hidden", className)} data-testid={`card-location-expanded-${location.id}`}>
-      <img
-        src={location.photo}
-        alt={location.name}
-        className="w-full h-64 object-cover"
-        data-testid={`img-location-photo-expanded-${location.id}`}
-      />
+      {location.photo && (
+        <img
+          src={location.photo}
+          alt={location.name}
+          className="w-full h-64 object-cover"
+          data-testid={`img-location-photo-expanded-${location.id}`}
+        />
+      )}
       <div className="p-6">
         <div className="flex items-start justify-between gap-4 mb-3">
           <div>
