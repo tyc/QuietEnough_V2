@@ -12,7 +12,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { MapPin, Clock, DollarSign, Table2, Coffee, Trash2 } from "lucide-react";
+import { MapPin, Clock, DollarSign, Table2, Coffee, Trash2, Navigation } from "lucide-react";
 import { LocationWithRatings } from "@shared/schema";
 import { StarRating } from "./star-rating";
 import { cn } from "@/lib/utils";
@@ -25,9 +25,10 @@ interface LocationCardProps {
   onDelete?: () => void;
   isDeleting?: boolean;
   className?: string;
+  distanceText?: string | null;
 }
 
-export function LocationCard({ location, variant = "compact", onExpand, onRate, onDelete, isDeleting, className }: LocationCardProps) {
+export function LocationCard({ location, variant = "compact", onExpand, onRate, onDelete, isDeleting, className, distanceText }: LocationCardProps) {
   const typeLabels: Record<string, string> = {
     coffee_shop: "Coffee Shop",
     coworking: "Coworking",
@@ -105,7 +106,7 @@ export function LocationCard({ location, variant = "compact", onExpand, onRate, 
                 </AlertDialog>
               </div>
             </div>
-            <div className="flex items-center gap-2 mb-2">
+            <div className="flex items-center gap-2 mb-2 flex-wrap">
               <Badge variant="secondary" className="text-xs gap-1">
                 {typeIcons[location.type]}
                 {typeLabels[location.type]}
@@ -113,6 +114,12 @@ export function LocationCard({ location, variant = "compact", onExpand, onRate, 
               <span className="text-xs text-muted-foreground">
                 {location.ratingCount} {location.ratingCount === 1 ? 'rating' : 'ratings'}
               </span>
+              {distanceText && (
+                <span className="text-xs text-blue-600 dark:text-blue-400 flex items-center gap-1">
+                  <Navigation className="w-3 h-3" />
+                  {distanceText}
+                </span>
+              )}
             </div>
             <div className="grid grid-cols-2 gap-1 text-xs">
               <div className="flex items-center gap-1 text-muted-foreground">
@@ -165,6 +172,13 @@ export function LocationCard({ location, variant = "compact", onExpand, onRate, 
           <MapPin className="w-4 h-4 mt-0.5 flex-shrink-0" />
           <span>{location.address}</span>
         </div>
+
+        {distanceText && (
+          <div className="flex items-center gap-2 text-sm text-blue-600 dark:text-blue-400 mb-4">
+            <Navigation className="w-4 h-4 flex-shrink-0" />
+            <span>{distanceText}</span>
+          </div>
+        )}
 
         <div className="flex items-start gap-2 text-sm mb-6">
           <Clock className="w-4 h-4 mt-0.5 flex-shrink-0" />

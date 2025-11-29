@@ -24,6 +24,7 @@ interface MapViewProps {
   onMapClick?: (coords: { lat: number; lng: number }) => void;
   center?: [number, number];
   zoom?: number;
+  userLocation?: { lat: number; lng: number } | null;
 }
 
 function MapClickHandler({ onMapClick }: { onMapClick?: (coords: { lat: number; lng: number }) => void }) {
@@ -44,6 +45,7 @@ export function MapView({
   onMapClick,
   center = [37.7749, -122.4194], // San Francisco default
   zoom = 13,
+  userLocation,
 }: MapViewProps) {
   const [map, setMap] = useState<L.Map | null>(null);
 
@@ -54,6 +56,39 @@ export function MapView({
       });
     }
   }, [selectedLocation, map]);
+
+  useEffect(() => {
+    if (map && userLocation && !selectedLocation) {
+      map.flyTo([userLocation.lat, userLocation.lng], 14, {
+        duration: 0.5,
+      });
+    }
+  }, [userLocation, map, selectedLocation]);
+
+  const userLocationIcon = L.divIcon({
+    className: "user-location-marker",
+    html: `
+      <div style="
+        position: relative;
+        width: 24px;
+        height: 24px;
+      ">
+        <div style="
+          position: absolute;
+          top: 0;
+          left: 0;
+          width: 100%;
+          height: 100%;
+          background: #3b82f6;
+          border: 3px solid white;
+          border-radius: 50%;
+          box-shadow: 0 0 0 8px rgba(59, 130, 246, 0.2), 0 3px 8px rgba(0,0,0,0.3);
+        "></div>
+      </div>
+    `,
+    iconSize: [24, 24],
+    iconAnchor: [12, 12],
+  });
 
   const createCustomIcon = (location: LocationWithRatings) => {
     const color = location.overallScore >= 4 ? "#22c55e" : location.overallScore >= 3 ? "#f59e0b" : "#ef4444";
@@ -111,6 +146,16 @@ export function MapView({
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
       {onMapClick && <MapClickHandler onMapClick={onMapClick} />}
+      {userLocation && (
+        <Marker
+          position={[userLocation.lat, userLocation.lng]}
+          icon={userLocationIcon}
+        >
+          <Popup>
+            <div className="text-sm font-semibold">Your location</div>
+          </Popup>
+        </Marker>
+      )}
       {locations.map((location) => (
         <Marker
           key={location.id}
