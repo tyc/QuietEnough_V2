@@ -4,8 +4,9 @@ import { LocationWithRatings, Location, InsertLocation } from "@shared/schema";
 import { MapView } from "@/components/map-view";
 import { LocationCard } from "@/components/location-card";
 import { SearchFilterPanel } from "@/components/search-filter-panel";
-import { AddLocationDialog } from "@/components/add-location-dialog";
+import { AddLocationDialog, PrefilledLocationData } from "@/components/add-location-dialog";
 import { RateLocationDialog } from "@/components/rate-location-dialog";
+import { ExternalSearchSuggestion, ExternalPlace } from "@/components/external-search-suggestion";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -40,6 +41,7 @@ export default function Home() {
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [isLocating, setIsLocating] = useState(false);
   const [demoTimeLeft, setDemoTimeLeft] = useState<number | null>(null);
+  const [prefilledData, setPrefilledData] = useState<PrefilledLocationData | undefined>();
   const { toast } = useToast();
   const { user } = useAuth();
 
@@ -269,7 +271,27 @@ export default function Home() {
 
   const handleMapClick = (coords: { lat: number; lng: number }) => {
     setClickedCoords(coords);
+    setPrefilledData(undefined);
     setAddLocationOpen(true);
+  };
+
+  const handleSelectExternalPlace = (place: ExternalPlace) => {
+    setPrefilledData({
+      name: place.name,
+      street: place.street,
+      city: place.city,
+      postalCode: place.postalCode,
+      country: place.countryCode || "de",
+      latitude: place.latitude,
+      longitude: place.longitude,
+      type: place.type,
+    });
+    setClickedCoords(undefined);
+    setAddLocationOpen(true);
+    toast({
+      title: "Place selected",
+      description: `Adding "${place.name}" - please fill in the remaining details.`,
+    });
   };
 
   const handleAddLocation = async (data: InsertLocation) => {
@@ -323,6 +345,7 @@ export default function Home() {
                 size="sm"
                 onClick={() => {
                   setClickedCoords(undefined);
+                  setPrefilledData(undefined);
                   setAddLocationOpen(true);
                 }}
                 data-testid="button-add-location"
@@ -406,19 +429,31 @@ export default function Home() {
                 ))}
               </>
             ) : sortedLocations.length === 0 ? (
-              <div className="text-center py-12">
-                <MapPin className="w-12 h-12 mx-auto text-muted-foreground/50 mb-3" />
-                <h3 className="font-semibold mb-1">No locations found</h3>
-                <p className="text-sm text-muted-foreground mb-4">
-                  {searchQuery || selectedType || minRating > 0
-                    ? "Try adjusting your filters"
-                    : "Be the first to add a location!"}
-                </p>
-                {!searchQuery && !selectedType && minRating === 0 && (
-                  <Button onClick={() => setAddLocationOpen(true)}>
-                    <Plus className="w-4 h-4 mr-2" />
-                    Add Location
-                  </Button>
+              <div className="space-y-4">
+                <div className="text-center py-8">
+                  <MapPin className="w-12 h-12 mx-auto text-muted-foreground/50 mb-3" />
+                  <h3 className="font-semibold mb-1">No locations found</h3>
+                  <p className="text-sm text-muted-foreground mb-4">
+                    {searchQuery || selectedType || minRating > 0
+                      ? "Try adjusting your filters"
+                      : "Be the first to add a location!"}
+                  </p>
+                  {!searchQuery && !selectedType && minRating === 0 && (
+                    <Button onClick={() => {
+                      setPrefilledData(undefined);
+                      setAddLocationOpen(true);
+                    }}>
+                      <Plus className="w-4 h-4 mr-2" />
+                      Add Location
+                    </Button>
+                  )}
+                </div>
+                {searchQuery && !selectedType && minRating === 0 && (
+                  <ExternalSearchSuggestion
+                    searchQuery={searchQuery}
+                    onSelectPlace={handleSelectExternalPlace}
+                    hasLocalResults={false}
+                  />
                 )}
               </div>
             ) : (
@@ -485,6 +520,7 @@ export default function Home() {
         onOpenChange={setAddLocationOpen}
         onSubmit={handleAddLocation}
         initialCoords={clickedCoords}
+        prefilledData={prefilledData}
       />
       <RateLocationDialog
         location={locationToRate}
