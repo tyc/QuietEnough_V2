@@ -4,6 +4,38 @@ import { storage } from "./storage";
 import { insertLocationSchema, insertRatingSchema } from "@shared/schema";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 
+interface NominatimResult {
+  place_id: number;
+  licence: string;
+  osm_type: string;
+  osm_id: number;
+  lat: string;
+  lon: string;
+  class: string;
+  type: string;
+  place_rank: number;
+  importance: number;
+  addresstype: string;
+  name: string;
+  display_name: string;
+  address: {
+    road?: string;
+    house_number?: string;
+    city?: string;
+    town?: string;
+    village?: string;
+    municipality?: string;
+    state?: string;
+    postcode?: string;
+    country?: string;
+    country_code?: string;
+    amenity?: string;
+    shop?: string;
+    building?: string;
+  };
+  boundingbox: string[];
+}
+
 export async function registerRoutes(app: Express): Promise<Server> {
   // Set up Replit Auth
   await setupAuth(app);
@@ -107,6 +139,84 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error deleting location:", error);
       res.status(500).json({ error: "Failed to delete location" });
+    }
+  });
+
+  // Search external places via OpenStreetMap Nominatim
+  app.get("/api/external-search", async (req, res) => {
+    try {
+      const { query } = req.query;
+      
+      if (!query || typeof query !== "string") {
+        return res.status(400).json({ error: "Search query is required" });
+      }
+
+      // Search OpenStreetMap Nominatim API for places
+      const searchUrl = new URL("https://nominatim.openstreetmap.org/search");
+      searchUrl.searchParams.append("q", query);
+      searchUrl.searchParams.append("format", "json");
+      searchUrl.searchParams.append("addressdetails", "1");
+      searchUrl.searchParams.append("limit", "5");
+      // Focus on places that could be venues (amenities, shops, buildings)
+      searchUrl.searchParams.append("extratags", "1");
+
+      const response = await fetch(searchUrl.toString(), {
+        headers: {
+          "User-Agent": "QuietEnough/1.0 (location rating app)",
+          "Accept-Language": "en",
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error(`Nominatim API error: ${response.status}`);
+      }
+
+      const results: NominatimResult[] = await response.json();
+
+      // Transform results to our format
+      const places = results.map((result) => {
+        const address = result.address;
+        const street = address.road 
+          ? (address.house_number ? `${address.house_number} ${address.road}` : address.road)
+          : "";
+        const city = address.city || address.town || address.village || address.municipality || "";
+        const postalCode = address.postcode || "";
+        const country = address.country || "";
+        const countryCode = address.country_code?.toUpperCase() || "";
+
+        // Determine location type based on OSM class/type
+        let locationType = "coffee_shop"; // default
+        if (result.class === "office" || result.type === "coworking_space") {
+          locationType = "coworking";
+        } else if (result.class === "amenity") {
+          if (result.type === "school" || result.type === "university" || result.type === "library") {
+            locationType = "school";
+          } else if (result.type === "cafe" || result.type === "coffee") {
+            locationType = "coffee_shop";
+          }
+        }
+
+        return {
+          externalId: result.place_id.toString(),
+          name: result.name || result.display_name.split(",")[0],
+          displayName: result.display_name,
+          street,
+          city,
+          postalCode,
+          country,
+          countryCode: countryCode.toLowerCase(),
+          latitude: parseFloat(result.lat),
+          longitude: parseFloat(result.lon),
+          type: locationType,
+          osmType: result.type,
+          osmClass: result.class,
+        };
+      });
+
+      res.json(places);
+    } catch (error) {
+      console.error("Error searching external places:", error);
+      res.status(500).json({ error: "Failed to search external places" });
     }
   });
 
