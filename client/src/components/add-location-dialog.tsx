@@ -29,11 +29,23 @@ import { useState, useEffect } from "react";
 import { Upload, X, MapPin, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
+export interface PrefilledLocationData {
+  name?: string;
+  street?: string;
+  city?: string;
+  postalCode?: string;
+  country?: string;
+  latitude?: number;
+  longitude?: number;
+  type?: string;
+}
+
 interface AddLocationDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSubmit: (data: InsertLocation) => void;
   initialCoords?: { lat: number; lng: number };
+  prefilledData?: PrefilledLocationData;
 }
 
 const formSchema = z.object({
@@ -256,6 +268,7 @@ export function AddLocationDialog({
   onOpenChange,
   onSubmit,
   initialCoords,
+  prefilledData,
 }: AddLocationDialogProps) {
   const [photoPreview, setPhotoPreview] = useState<string>("");
   const [isGeocoding, setIsGeocoding] = useState(false);
@@ -380,23 +393,29 @@ export function AddLocationDialog({
   useEffect(() => {
     if (open) {
       form.reset({
-        name: "",
-        type: "coffee_shop",
-        street: "",
-        city: "",
-        postalCode: "",
-        country: "de",
+        name: prefilledData?.name || "",
+        type: prefilledData?.type || "coffee_shop",
+        street: prefilledData?.street || "",
+        city: prefilledData?.city || "",
+        postalCode: prefilledData?.postalCode || "",
+        country: prefilledData?.country || "de",
         openingHours: "",
         photo: "",
         typicalCost: "",
         numberOfTables: 1,
-        latitude: initialCoords?.lat || 0,
-        longitude: initialCoords?.lng || 0,
+        latitude: prefilledData?.latitude || initialCoords?.lat || 0,
+        longitude: prefilledData?.longitude || initialCoords?.lng || 0,
       });
       setPhotoPreview("");
-      setGeocodedAddress("");
+      // If we have prefilled coordinates, show them as geocoded
+      if (prefilledData?.latitude && prefilledData?.longitude) {
+        const addressParts = [prefilledData.street, prefilledData.city, prefilledData.country].filter(Boolean);
+        setGeocodedAddress(addressParts.join(", "));
+      } else {
+        setGeocodedAddress("");
+      }
     }
-  }, [open, initialCoords, form]);
+  }, [open, initialCoords, prefilledData, form]);
 
   const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
