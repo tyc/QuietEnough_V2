@@ -54,6 +54,38 @@ export default function ExportPage() {
     }
   };
 
+  const handleDownloadTemplate = () => {
+    const headers = [
+      "Name",
+      "Type",
+      "Street",
+      "City",
+      "Postal Code",
+      "Country",
+      "Latitude",
+      "Longitude",
+      "Opening Hours",
+      "Typical Cost",
+      "Number of Tables",
+      "Photo URL"
+    ];
+    const csvContent = headers.join(",") + "\n";
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "quiet-enough-template.csv";
+    document.body.appendChild(a);
+    a.click();
+    window.URL.revokeObjectURL(url);
+    document.body.removeChild(a);
+    
+    toast({
+      title: "Template downloaded",
+      description: "Fill in the template and upload it to import locations.",
+    });
+  };
+
   const handleFileSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -160,25 +192,36 @@ export default function ExportPage() {
                 data-testid="input-file-upload"
               />
               
-              <Button 
-                onClick={() => fileInputRef.current?.click()}
-                disabled={isImporting}
-                variant="outline"
-                className="w-full"
-                data-testid="button-import-csv"
-              >
-                {isImporting ? (
-                  <>
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    Importing...
-                  </>
-                ) : (
-                  <>
-                    <Upload className="w-4 h-4 mr-2" />
-                    Upload CSV File
-                  </>
-                )}
-              </Button>
+              <div className="flex gap-2">
+                <Button 
+                  onClick={handleDownloadTemplate}
+                  variant="outline"
+                  className="flex-1"
+                  data-testid="button-download-template"
+                >
+                  <Download className="w-4 h-4 mr-2" />
+                  Download Template
+                </Button>
+                <Button 
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={isImporting}
+                  variant="outline"
+                  className="flex-1"
+                  data-testid="button-import-csv"
+                >
+                  {isImporting ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Importing...
+                    </>
+                  ) : (
+                    <>
+                      <Upload className="w-4 h-4 mr-2" />
+                      Upload CSV File
+                    </>
+                  )}
+                </Button>
+              </div>
 
               {importResult && (
                 <Alert variant={importResult.failed > 0 ? "destructive" : "default"}>
