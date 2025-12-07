@@ -69,10 +69,37 @@ export function LocationCard({ location, variant = "compact", onExpand, onRate, 
               <h3 className="font-semibold text-base truncate" data-testid={`text-location-name-${location.id}`}>
                 {location.name}
               </h3>
-              <div className="flex items-center gap-2 flex-shrink-0">
-                <span className={cn("text-lg font-bold", getScoreColor(location.overallScore))}>
-                  {location.overallScore.toFixed(1)}
+              <span className={cn("text-lg font-bold flex-shrink-0", getScoreColor(location.overallScore))}>
+                {location.overallScore.toFixed(1)}
+              </span>
+            </div>
+            <div className="flex items-center gap-2 mb-2 flex-wrap">
+              <Badge variant="secondary" className="text-xs gap-1">
+                {typeIcons[location.type]}
+                {typeLabels[location.type]}
+              </Badge>
+              <span className="text-xs text-muted-foreground">
+                {location.ratingCount} {location.ratingCount === 1 ? 'rating' : 'ratings'}
+              </span>
+              {distanceText && (
+                <span className="text-xs text-blue-600 dark:text-blue-400 flex items-center gap-1">
+                  <Navigation className="w-3 h-3" />
+                  {distanceText}
                 </span>
+              )}
+            </div>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-4 text-xs">
+                <div className="flex items-center gap-1 text-muted-foreground">
+                  <DollarSign className="w-3 h-3" />
+                  {location.typicalCost}
+                </div>
+                <div className="flex items-center gap-1 text-muted-foreground">
+                  <Table2 className="w-3 h-3" />
+                  {location.numberOfTables} tables
+                </div>
+              </div>
+              <div className="flex items-center gap-1 flex-shrink-0">
                 <Button
                   variant="ghost"
                   size="icon"
@@ -117,31 +144,6 @@ export function LocationCard({ location, variant = "compact", onExpand, onRate, 
                     </AlertDialogFooter>
                   </AlertDialogContent>
                 </AlertDialog>
-              </div>
-            </div>
-            <div className="flex items-center gap-2 mb-2 flex-wrap">
-              <Badge variant="secondary" className="text-xs gap-1">
-                {typeIcons[location.type]}
-                {typeLabels[location.type]}
-              </Badge>
-              <span className="text-xs text-muted-foreground">
-                {location.ratingCount} {location.ratingCount === 1 ? 'rating' : 'ratings'}
-              </span>
-              {distanceText && (
-                <span className="text-xs text-blue-600 dark:text-blue-400 flex items-center gap-1">
-                  <Navigation className="w-3 h-3" />
-                  {distanceText}
-                </span>
-              )}
-            </div>
-            <div className="grid grid-cols-2 gap-1 text-xs">
-              <div className="flex items-center gap-1 text-muted-foreground">
-                <DollarSign className="w-3 h-3" />
-                {location.typicalCost}
-              </div>
-              <div className="flex items-center gap-1 text-muted-foreground">
-                <Table2 className="w-3 h-3" />
-                {location.numberOfTables} tables
               </div>
             </div>
           </div>
