@@ -4,47 +4,88 @@ import { LocationWithRatings, Location, InsertLocation } from "@shared/schema";
 import { MapView } from "@/components/map-view";
 import { LocationCard } from "@/components/location-card";
 import { SearchFilterPanel } from "@/components/search-filter-panel";
-import { AddLocationDialog, PrefilledLocationData } from "@/components/add-location-dialog";
-import { EditLocationDialog, EditLocationData } from "@/components/edit-location-dialog";
+import {
+  AddLocationDialog,
+  PrefilledLocationData,
+} from "@/components/add-location-dialog";
+import {
+  EditLocationDialog,
+  EditLocationData,
+} from "@/components/edit-location-dialog";
 import { RateLocationDialog } from "@/components/rate-location-dialog";
-import { ExternalSearchSuggestion, ExternalPlace } from "@/components/external-search-suggestion";
+import {
+  ExternalSearchSuggestion,
+  ExternalPlace,
+} from "@/components/external-search-suggestion";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
-import { Plus, MapPin, Navigation, Loader2, LogOut, User, Clock, Download } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  DropdownMenuSeparator,
+} from "@/components/ui/dropdown-menu";
+import {
+  Plus,
+  MapPin,
+  Navigation,
+  Loader2,
+  LogOut,
+  User,
+  Clock,
+  Download,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 
-function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number): number {
+function calculateDistance(
+  lat1: number,
+  lon1: number,
+  lat2: number,
+  lon2: number,
+): number {
   const R = 6371;
-  const dLat = (lat2 - lat1) * Math.PI / 180;
-  const dLon = (lon2 - lon1) * Math.PI / 180;
-  const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
-            Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-            Math.sin(dLon/2) * Math.sin(dLon/2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLon = ((lon2 - lon1) * Math.PI) / 180;
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos((lat1 * Math.PI) / 180) *
+      Math.cos((lat2 * Math.PI) / 180) *
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   return R * c;
 }
 
 export default function Home() {
-  const [selectedLocation, setSelectedLocation] = useState<LocationWithRatings | null>(null);
+  const [selectedLocation, setSelectedLocation] =
+    useState<LocationWithRatings | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedType, setSelectedType] = useState<string | null>(null);
   const [minRating, setMinRating] = useState(0);
   const [addLocationOpen, setAddLocationOpen] = useState(false);
   const [rateLocationOpen, setRateLocationOpen] = useState(false);
   const [locationToRate, setLocationToRate] = useState<Location | null>(null);
-  const [clickedCoords, setClickedCoords] = useState<{ lat: number; lng: number } | undefined>();
-  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const [clickedCoords, setClickedCoords] = useState<
+    { lat: number; lng: number } | undefined
+  >();
+  const [userLocation, setUserLocation] = useState<{
+    lat: number;
+    lng: number;
+  } | null>(null);
   const [isLocating, setIsLocating] = useState(false);
   const [demoTimeLeft, setDemoTimeLeft] = useState<number | null>(null);
-  const [prefilledData, setPrefilledData] = useState<PrefilledLocationData | undefined>();
+  const [prefilledData, setPrefilledData] = useState<
+    PrefilledLocationData | undefined
+  >();
   const [editLocationOpen, setEditLocationOpen] = useState(false);
-  const [locationToEdit, setLocationToEdit] = useState<LocationWithRatings | null>(null);
+  const [locationToEdit, setLocationToEdit] =
+    useState<LocationWithRatings | null>(null);
   const { toast } = useToast();
   const { user } = useAuth();
 
@@ -53,7 +94,7 @@ export default function Home() {
   // Auto-detect user location on app load and center map
   useEffect(() => {
     if (!navigator.geolocation) return;
-    
+
     setIsLocating(true);
     navigator.geolocation.getCurrentPosition(
       (position) => {
@@ -67,7 +108,7 @@ export default function Home() {
         // Silently fail - user may have denied permission
         setIsLocating(false);
       },
-      { enableHighAccuracy: true, timeout: 10000 }
+      { enableHighAccuracy: true, timeout: 10000 },
     );
   }, []);
 
@@ -79,7 +120,9 @@ export default function Home() {
       if (!demoStart) {
         sessionStorage.setItem("demoStartTime", Date.now().toString());
       }
-      const startTime = parseInt(sessionStorage.getItem("demoStartTime") || Date.now().toString());
+      const startTime = parseInt(
+        sessionStorage.getItem("demoStartTime") || Date.now().toString(),
+      );
       const elapsed = Date.now() - startTime;
       const remaining = Math.max(0, 10 * 60 * 1000 - elapsed);
       setDemoTimeLeft(Math.ceil(remaining / 1000));
@@ -88,7 +131,8 @@ export default function Home() {
         sessionStorage.removeItem("demoStartTime");
         toast({
           title: "Demo session expired",
-          description: "Your 10-minute demo has ended. Sign in to continue using the app.",
+          description:
+            "Your 10-minute demo has ended. Sign in to continue using the app.",
         });
         window.location.href = "/api/logout";
       }
@@ -155,7 +199,7 @@ export default function Home() {
           variant: "destructive",
         });
       },
-      { enableHighAccuracy: true, timeout: 10000 }
+      { enableHighAccuracy: true, timeout: 10000 },
     );
   };
 
@@ -164,9 +208,11 @@ export default function Home() {
   if (searchQuery) queryParams.append("search", searchQuery);
   if (selectedType) queryParams.append("type", selectedType);
   if (minRating > 0) queryParams.append("minRating", minRating.toString());
-  
+
   const queryString = queryParams.toString();
-  const apiUrl = queryString ? `/api/locations?${queryString}` : "/api/locations";
+  const apiUrl = queryString
+    ? `/api/locations?${queryString}`
+    : "/api/locations";
 
   const { data: locations = [], isLoading } = useQuery<LocationWithRatings[]>({
     queryKey: ["/api/locations", searchQuery, selectedType, minRating],
@@ -180,7 +226,9 @@ export default function Home() {
   // Sync selectedLocation with updated data from server after mutations
   useEffect(() => {
     if (selectedLocation && locations.length > 0) {
-      const updatedLocation = locations.find(loc => loc.id === selectedLocation.id);
+      const updatedLocation = locations.find(
+        (loc) => loc.id === selectedLocation.id,
+      );
       if (updatedLocation) {
         setSelectedLocation(updatedLocation);
       }
@@ -190,17 +238,32 @@ export default function Home() {
   // Sort locations by distance when user location is available
   const sortedLocations = useMemo(() => {
     if (!userLocation) return locations;
-    
+
     return [...locations].sort((a, b) => {
-      const distA = calculateDistance(userLocation.lat, userLocation.lng, a.latitude, a.longitude);
-      const distB = calculateDistance(userLocation.lat, userLocation.lng, b.latitude, b.longitude);
+      const distA = calculateDistance(
+        userLocation.lat,
+        userLocation.lng,
+        a.latitude,
+        a.longitude,
+      );
+      const distB = calculateDistance(
+        userLocation.lat,
+        userLocation.lng,
+        b.latitude,
+        b.longitude,
+      );
       return distA - distB;
     });
   }, [locations, userLocation]);
 
   const getDistanceText = (location: LocationWithRatings) => {
     if (!userLocation) return null;
-    const distance = calculateDistance(userLocation.lat, userLocation.lng, location.latitude, location.longitude);
+    const distance = calculateDistance(
+      userLocation.lat,
+      userLocation.lng,
+      location.latitude,
+      location.longitude,
+    );
     if (distance < 1) {
       return `${Math.round(distance * 1000)}m away`;
     }
@@ -213,7 +276,10 @@ export default function Home() {
     },
     onSuccess: () => {
       // Invalidate all queries starting with /api/locations to refresh filtered views
-      queryClient.invalidateQueries({ queryKey: ["/api/locations"], exact: false });
+      queryClient.invalidateQueries({
+        queryKey: ["/api/locations"],
+        exact: false,
+      });
       toast({
         title: "Success!",
         description: "Location added successfully",
@@ -229,12 +295,25 @@ export default function Home() {
   });
 
   const addRatingMutation = useMutation({
-    mutationFn: async ({ locationId, ratings }: { locationId: string; ratings: any }) => {
-      return apiRequest("POST", `/api/locations/${locationId}/ratings`, ratings);
+    mutationFn: async ({
+      locationId,
+      ratings,
+    }: {
+      locationId: string;
+      ratings: any;
+    }) => {
+      return apiRequest(
+        "POST",
+        `/api/locations/${locationId}/ratings`,
+        ratings,
+      );
     },
     onSuccess: () => {
       // Invalidate all queries starting with /api/locations to refresh filtered views
-      queryClient.invalidateQueries({ queryKey: ["/api/locations"], exact: false });
+      queryClient.invalidateQueries({
+        queryKey: ["/api/locations"],
+        exact: false,
+      });
       toast({
         title: "Success!",
         description: "Rating submitted successfully",
@@ -257,7 +336,10 @@ export default function Home() {
       // Clear selected location if it was deleted
       setSelectedLocation(null);
       // Invalidate all queries to refresh the list
-      queryClient.invalidateQueries({ queryKey: ["/api/locations"], exact: false });
+      queryClient.invalidateQueries({
+        queryKey: ["/api/locations"],
+        exact: false,
+      });
       toast({
         title: "Deleted",
         description: "Location has been removed",
@@ -273,13 +355,22 @@ export default function Home() {
   });
 
   const editLocationMutation = useMutation({
-    mutationFn: async ({ id, data }: { id: string; data: EditLocationData }) => {
+    mutationFn: async ({
+      id,
+      data,
+    }: {
+      id: string;
+      data: EditLocationData;
+    }) => {
       return apiRequest("PATCH", `/api/locations/${id}`, data);
     },
     onSuccess: () => {
       setEditLocationOpen(false);
       setLocationToEdit(null);
-      queryClient.invalidateQueries({ queryKey: ["/api/locations"], exact: false });
+      queryClient.invalidateQueries({
+        queryKey: ["/api/locations"],
+        exact: false,
+      });
       toast({
         title: "Success!",
         description: "Location updated successfully",
@@ -308,22 +399,209 @@ export default function Home() {
   const handleSelectExternalPlace = (place: ExternalPlace) => {
     // List of valid country codes (subset for validation)
     const validCountryCodes = [
-      "af", "al", "dz", "ad", "ao", "ag", "ar", "am", "au", "at", "az", "bs", "bh", "bd", "bb", "by", "be", "bz", "bj", "bt",
-      "bo", "ba", "bw", "br", "bn", "bg", "bf", "bi", "cv", "kh", "cm", "ca", "cf", "td", "cl", "cn", "co", "km", "cg", "cd",
-      "cr", "hr", "cu", "cy", "cz", "dk", "dj", "dm", "do", "ec", "eg", "sv", "gq", "er", "ee", "sz", "et", "fj", "fi", "fr",
-      "ga", "gm", "ge", "de", "gh", "gr", "gd", "gt", "gn", "gw", "gy", "ht", "hn", "hu", "is", "in", "id", "ir", "iq", "ie",
-      "il", "it", "ci", "jm", "jp", "jo", "kz", "ke", "ki", "kp", "kr", "xk", "kw", "kg", "la", "lv", "lb", "ls", "lr", "ly",
-      "li", "lt", "lu", "mg", "mw", "my", "mv", "ml", "mt", "mh", "mr", "mu", "mx", "fm", "md", "mc", "mn", "me", "ma", "mz",
-      "mm", "na", "nr", "np", "nl", "nz", "ni", "ne", "ng", "mk", "no", "om", "pk", "pw", "ps", "pa", "pg", "py", "pe", "ph",
-      "pl", "pt", "qa", "ro", "ru", "rw", "kn", "lc", "vc", "ws", "sm", "st", "sa", "sn", "rs", "sc", "sl", "sg", "sk", "si",
-      "sb", "so", "za", "ss", "es", "lk", "sd", "sr", "se", "ch", "sy", "tw", "tj", "tz", "th", "tl", "tg", "to", "tt", "tn",
-      "tr", "tm", "tv", "ug", "ua", "ae", "gb", "us", "uy", "uz", "vu", "va", "ve", "vn", "ye", "zm", "zw"
+      "af",
+      "al",
+      "dz",
+      "ad",
+      "ao",
+      "ag",
+      "ar",
+      "am",
+      "au",
+      "at",
+      "az",
+      "bs",
+      "bh",
+      "bd",
+      "bb",
+      "by",
+      "be",
+      "bz",
+      "bj",
+      "bt",
+      "bo",
+      "ba",
+      "bw",
+      "br",
+      "bn",
+      "bg",
+      "bf",
+      "bi",
+      "cv",
+      "kh",
+      "cm",
+      "ca",
+      "cf",
+      "td",
+      "cl",
+      "cn",
+      "co",
+      "km",
+      "cg",
+      "cd",
+      "cr",
+      "hr",
+      "cu",
+      "cy",
+      "cz",
+      "dk",
+      "dj",
+      "dm",
+      "do",
+      "ec",
+      "eg",
+      "sv",
+      "gq",
+      "er",
+      "ee",
+      "sz",
+      "et",
+      "fj",
+      "fi",
+      "fr",
+      "ga",
+      "gm",
+      "ge",
+      "de",
+      "gh",
+      "gr",
+      "gd",
+      "gt",
+      "gn",
+      "gw",
+      "gy",
+      "ht",
+      "hn",
+      "hu",
+      "is",
+      "in",
+      "id",
+      "ir",
+      "iq",
+      "ie",
+      "il",
+      "it",
+      "ci",
+      "jm",
+      "jp",
+      "jo",
+      "kz",
+      "ke",
+      "ki",
+      "kp",
+      "kr",
+      "xk",
+      "kw",
+      "kg",
+      "la",
+      "lv",
+      "lb",
+      "ls",
+      "lr",
+      "ly",
+      "li",
+      "lt",
+      "lu",
+      "mg",
+      "mw",
+      "my",
+      "mv",
+      "ml",
+      "mt",
+      "mh",
+      "mr",
+      "mu",
+      "mx",
+      "fm",
+      "md",
+      "mc",
+      "mn",
+      "me",
+      "ma",
+      "mz",
+      "mm",
+      "na",
+      "nr",
+      "np",
+      "nl",
+      "nz",
+      "ni",
+      "ne",
+      "ng",
+      "mk",
+      "no",
+      "om",
+      "pk",
+      "pw",
+      "ps",
+      "pa",
+      "pg",
+      "py",
+      "pe",
+      "ph",
+      "pl",
+      "pt",
+      "qa",
+      "ro",
+      "ru",
+      "rw",
+      "kn",
+      "lc",
+      "vc",
+      "ws",
+      "sm",
+      "st",
+      "sa",
+      "sn",
+      "rs",
+      "sc",
+      "sl",
+      "sg",
+      "sk",
+      "si",
+      "sb",
+      "so",
+      "za",
+      "ss",
+      "es",
+      "lk",
+      "sd",
+      "sr",
+      "se",
+      "ch",
+      "sy",
+      "tw",
+      "tj",
+      "tz",
+      "th",
+      "tl",
+      "tg",
+      "to",
+      "tt",
+      "tn",
+      "tr",
+      "tm",
+      "tv",
+      "ug",
+      "ua",
+      "ae",
+      "gb",
+      "us",
+      "uy",
+      "uz",
+      "vu",
+      "va",
+      "ve",
+      "vn",
+      "ye",
+      "zm",
+      "zw",
     ];
-    
+
     // Validate and normalize country code
     const rawCode = place.countryCode?.toLowerCase() || "";
     const countryCode = validCountryCodes.includes(rawCode) ? rawCode : "de";
-    
+
     setPrefilledData({
       name: place.name,
       street: place.street,
@@ -348,7 +626,10 @@ export default function Home() {
 
   const handleRateLocation = async (ratings: any) => {
     if (locationToRate) {
-      await addRatingMutation.mutateAsync({ locationId: locationToRate.id, ratings });
+      await addRatingMutation.mutateAsync({
+        locationId: locationToRate.id,
+        ratings,
+      });
     }
   };
 
@@ -360,7 +641,7 @@ export default function Home() {
   return (
     <div className="h-screen w-full flex">
       {/* Sidebar */}
-      <div className="w-full md:w-[400px] flex flex-col border-r bg-background">
+      <div className="w-full md:w-[600px] flex flex-col border-r bg-background">
         {/* Header */}
         <div className="p-4 border-b space-y-3">
           <div className="flex items-center justify-between gap-2">
@@ -370,7 +651,11 @@ export default function Home() {
             </div>
             <div className="flex items-center gap-1 flex-wrap">
               {isDemo && demoTimeLeft !== null && (
-                <Badge variant="secondary" className="text-xs" data-testid="badge-demo-timer">
+                <Badge
+                  variant="secondary"
+                  className="text-xs"
+                  data-testid="badge-demo-timer"
+                >
                   <Clock className="w-3 h-3 mr-1" />
                   Demo: {formatTime(demoTimeLeft)}
                 </Badge>
@@ -403,35 +688,57 @@ export default function Home() {
               </Button>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon" className="rounded-full" data-testid="button-user-menu">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="rounded-full"
+                    data-testid="button-user-menu"
+                  >
                     <Avatar className="w-8 h-8">
-                      <AvatarImage src={user?.profileImageUrl || undefined} className="object-cover" />
+                      <AvatarImage
+                        src={user?.profileImageUrl || undefined}
+                        className="object-cover"
+                      />
                       <AvatarFallback>{getUserInitials()}</AvatarFallback>
                     </Avatar>
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                   <div className="px-2 py-1.5">
-                    <p className="text-sm font-medium" data-testid="text-user-name">
-                      {user?.firstName && user?.lastName 
+                    <p
+                      className="text-sm font-medium"
+                      data-testid="text-user-name"
+                    >
+                      {user?.firstName && user?.lastName
                         ? `${user.firstName} ${user.lastName}`
                         : user?.email || "User"}
                     </p>
                     {user?.email && (
-                      <p className="text-xs text-muted-foreground" data-testid="text-user-email">
+                      <p
+                        className="text-xs text-muted-foreground"
+                        data-testid="text-user-email"
+                      >
                         {user.email}
                       </p>
                     )}
                   </div>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem asChild>
-                    <a href="/export" className="cursor-pointer" data-testid="link-export">
+                    <a
+                      href="/export"
+                      className="cursor-pointer"
+                      data-testid="link-export"
+                    >
                       <Download className="w-4 h-4 mr-2" />
                       Export Data
                     </a>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
-                    <a href="/api/logout" className="cursor-pointer" data-testid="button-logout-dropdown">
+                    <a
+                      href="/api/logout"
+                      className="cursor-pointer"
+                      data-testid="button-logout-dropdown"
+                    >
                       <LogOut className="w-4 h-4 mr-2" />
                       Sign out
                     </a>
@@ -493,10 +800,12 @@ export default function Home() {
                       : "Be the first to add a location!"}
                   </p>
                   {!searchQuery && !selectedType && minRating === 0 && (
-                    <Button onClick={() => {
-                      setPrefilledData(undefined);
-                      setAddLocationOpen(true);
-                    }}>
+                    <Button
+                      onClick={() => {
+                        setPrefilledData(undefined);
+                        setAddLocationOpen(true);
+                      }}
+                    >
                       <Plus className="w-4 h-4 mr-2" />
                       Add Location
                     </Button>
@@ -524,7 +833,9 @@ export default function Home() {
                     variant="expanded"
                     onRate={() => handleOpenRating(selectedLocation)}
                     onEdit={() => handleEditLocation(selectedLocation)}
-                    onDelete={() => deleteLocationMutation.mutate(selectedLocation.id)}
+                    onDelete={() =>
+                      deleteLocationMutation.mutate(selectedLocation.id)
+                    }
                     isDeleting={deleteLocationMutation.isPending}
                     className="mb-6"
                     distanceText={getDistanceText(selectedLocation)}
@@ -539,7 +850,9 @@ export default function Home() {
                       variant="compact"
                       onExpand={() => setSelectedLocation(location)}
                       onEdit={() => handleEditLocation(location)}
-                      onDelete={() => deleteLocationMutation.mutate(location.id)}
+                      onDelete={() =>
+                        deleteLocationMutation.mutate(location.id)
+                      }
                       isDeleting={deleteLocationMutation.isPending}
                       distanceText={getDistanceText(location)}
                     />
@@ -588,7 +901,9 @@ export default function Home() {
         <EditLocationDialog
           open={editLocationOpen}
           onOpenChange={setEditLocationOpen}
-          onSubmit={(data) => editLocationMutation.mutate({ id: locationToEdit.id, data })}
+          onSubmit={(data) =>
+            editLocationMutation.mutate({ id: locationToEdit.id, data })
+          }
           location={locationToEdit}
           isSubmitting={editLocationMutation.isPending}
         />
