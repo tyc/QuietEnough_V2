@@ -12,7 +12,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { MapPin, Clock, DollarSign, Table2, Coffee, Trash2, Navigation } from "lucide-react";
+import { MapPin, Clock, DollarSign, Table2, Coffee, Trash2, Navigation, Pencil } from "lucide-react";
 import { LocationWithRatings } from "@shared/schema";
 import { StarRating } from "./star-rating";
 import { cn } from "@/lib/utils";
@@ -22,13 +22,14 @@ interface LocationCardProps {
   variant?: "compact" | "expanded";
   onExpand?: () => void;
   onRate?: () => void;
+  onEdit?: () => void;
   onDelete?: () => void;
   isDeleting?: boolean;
   className?: string;
   distanceText?: string | null;
 }
 
-export function LocationCard({ location, variant = "compact", onExpand, onRate, onDelete, isDeleting, className, distanceText }: LocationCardProps) {
+export function LocationCard({ location, variant = "compact", onExpand, onRate, onEdit, onDelete, isDeleting, className, distanceText }: LocationCardProps) {
   const typeLabels: Record<string, string> = {
     coffee_shop: "Coffee Shop",
     coworking: "Coworking",
@@ -72,6 +73,18 @@ export function LocationCard({ location, variant = "compact", onExpand, onRate, 
                 <span className={cn("text-lg font-bold", getScoreColor(location.overallScore))}>
                   {location.overallScore.toFixed(1)}
                 </span>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onEdit?.();
+                  }}
+                  data-testid={`button-edit-${location.id}`}
+                >
+                  <Pencil className="w-4 h-4 text-muted-foreground" />
+                </Button>
                 <AlertDialog>
                   <AlertDialogTrigger asChild>
                     <Button
@@ -233,6 +246,14 @@ export function LocationCard({ location, variant = "compact", onExpand, onRate, 
             data-testid="button-rate-location"
           >
             Rate this location
+          </Button>
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={onEdit}
+            data-testid={`button-edit-expanded-${location.id}`}
+          >
+            <Pencil className="w-4 h-4" />
           </Button>
           <AlertDialog>
             <AlertDialogTrigger asChild>

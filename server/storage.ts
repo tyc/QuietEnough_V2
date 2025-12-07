@@ -26,6 +26,7 @@ export interface IStorage {
   }): Promise<LocationWithRatings[]>;
   getLocation(id: string): Promise<LocationWithRatings | undefined>;
   createLocation(location: InsertLocation): Promise<Location>;
+  updateLocation(id: string, location: Partial<InsertLocation>): Promise<Location | undefined>;
   deleteLocation(id: string): Promise<boolean>;
   
   // Ratings
@@ -102,6 +103,15 @@ export class DatabaseStorage implements IStorage {
     const [location] = await db
       .insert(locations)
       .values(insertLocation)
+      .returning();
+    return location;
+  }
+
+  async updateLocation(id: string, updateData: Partial<InsertLocation>): Promise<Location | undefined> {
+    const [location] = await db
+      .update(locations)
+      .set(updateData)
+      .where(eq(locations.id, id))
       .returning();
     return location;
   }

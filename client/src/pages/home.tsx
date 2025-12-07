@@ -5,6 +5,7 @@ import { MapView } from "@/components/map-view";
 import { LocationCard } from "@/components/location-card";
 import { SearchFilterPanel } from "@/components/search-filter-panel";
 import { AddLocationDialog, PrefilledLocationData } from "@/components/add-location-dialog";
+import { EditLocationDialog, EditLocationData } from "@/components/edit-location-dialog";
 import { RateLocationDialog } from "@/components/rate-location-dialog";
 import { ExternalSearchSuggestion, ExternalPlace } from "@/components/external-search-suggestion";
 import { Button } from "@/components/ui/button";
@@ -42,6 +43,8 @@ export default function Home() {
   const [isLocating, setIsLocating] = useState(false);
   const [demoTimeLeft, setDemoTimeLeft] = useState<number | null>(null);
   const [prefilledData, setPrefilledData] = useState<PrefilledLocationData | undefined>();
+  const [editLocationOpen, setEditLocationOpen] = useState(false);
+  const [locationToEdit, setLocationToEdit] = useState<LocationWithRatings | null>(null);
   const { toast } = useToast();
   const { user } = useAuth();
 
@@ -269,6 +272,33 @@ export default function Home() {
     },
   });
 
+  const editLocationMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: EditLocationData }) => {
+      return apiRequest("PATCH", `/api/locations/${id}`, data);
+    },
+    onSuccess: () => {
+      setEditLocationOpen(false);
+      setLocationToEdit(null);
+      queryClient.invalidateQueries({ queryKey: ["/api/locations"], exact: false });
+      toast({
+        title: "Success!",
+        description: "Location updated successfully",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to update location. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleEditLocation = (location: LocationWithRatings) => {
+    setLocationToEdit(location);
+    setEditLocationOpen(true);
+  };
+
   const handleMapClick = (coords: { lat: number; lng: number }) => {
     setClickedCoords(coords);
     setPrefilledData(undefined);
@@ -493,6 +523,7 @@ export default function Home() {
                     location={selectedLocation}
                     variant="expanded"
                     onRate={() => handleOpenRating(selectedLocation)}
+                    onEdit={() => handleEditLocation(selectedLocation)}
                     onDelete={() => deleteLocationMutation.mutate(selectedLocation.id)}
                     isDeleting={deleteLocationMutation.isPending}
                     className="mb-6"
@@ -507,6 +538,7 @@ export default function Home() {
                       location={location}
                       variant="compact"
                       onExpand={() => setSelectedLocation(location)}
+                      onEdit={() => handleEditLocation(location)}
                       onDelete={() => deleteLocationMutation.mutate(location.id)}
                       isDeleting={deleteLocationMutation.isPending}
                       distanceText={getDistanceText(location)}
@@ -552,6 +584,15 @@ export default function Home() {
         onOpenChange={setRateLocationOpen}
         onSubmit={handleRateLocation}
       />
+      {locationToEdit && (
+        <EditLocationDialog
+          open={editLocationOpen}
+          onOpenChange={setEditLocationOpen}
+          onSubmit={(data) => editLocationMutation.mutate({ id: locationToEdit.id, data })}
+          location={locationToEdit}
+          isSubmitting={editLocationMutation.isPending}
+        />
+      )}
     </div>
   );
 }

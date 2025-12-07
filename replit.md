@@ -10,6 +10,8 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+- **Edit Location**: Added edit icon to location cards - allows editing all location info except ratings
+- **Data Management**: Import/export CSV with separate address fields (Street, City, Postal Code, Country)
 - **Authentication**: Added Replit Auth for user authentication with landing page for logged-out users
 - **Near Me Feature**: Implemented browser geolocation to find nearby locations, sorted by distance
 - **User Location**: User's location displayed on map with distinct blue marker
@@ -52,10 +54,11 @@ Preferred communication style: Simple, everyday language.
 
 **Key UI Components:**
 - **MapView**: Interactive Leaflet-based map with custom markers for locations and user position
-- **LocationCard**: Two variants (compact/expanded) for displaying location information with ratings and distance
+- **LocationCard**: Two variants (compact/expanded) with edit/delete icons for managing locations
 - **SearchFilterPanel**: Multi-criteria filtering (search text, location type, minimum rating)
 - **StarRating**: Reusable 1-5 star rating component with interactive and readonly modes
 - **AddLocationDialog**: Modal form for creating new locations with map coordinate capture
+- **EditLocationDialog**: Modal form for editing location details (not ratings)
 - **RateLocationDialog**: Modal form for submitting ratings across four categories
 - **Landing**: Marketing landing page for unauthenticated users
 

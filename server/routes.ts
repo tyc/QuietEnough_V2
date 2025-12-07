@@ -99,6 +99,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Update location
+  app.patch("/api/locations/:id", async (req, res) => {
+    try {
+      const existingLocation = await storage.getLocation(req.params.id);
+      if (!existingLocation) {
+        return res.status(404).json({ error: "Location not found" });
+      }
+      
+      const validatedData = insertLocationSchema.partial().parse(req.body);
+      const updatedLocation = await storage.updateLocation(req.params.id, validatedData);
+      if (!updatedLocation) {
+        return res.status(404).json({ error: "Location not found" });
+      }
+      
+      const locationWithRatings = await storage.getLocation(updatedLocation.id);
+      res.json(locationWithRatings);
+    } catch (error: any) {
+      console.error("Error updating location:", error);
+      if (error.name === "ZodError") {
+        return res.status(400).json({ error: "Invalid location data", details: error.errors });
+      }
+      res.status(500).json({ error: "Failed to update location" });
+    }
+  });
+
   // Add rating to location
   app.post("/api/locations/:id/ratings", async (req, res) => {
     try {
