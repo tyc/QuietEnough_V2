@@ -88,63 +88,63 @@ export function LocationCard({ location, variant = "compact", onExpand, onRate, 
                 </span>
               )}
             </div>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-4 text-xs">
-                <div className="flex items-center gap-1 text-muted-foreground">
-                  <DollarSign className="w-3 h-3" />
-                  {location.typicalCost}
-                </div>
-                <div className="flex items-center gap-1 text-muted-foreground">
-                  <Table2 className="w-3 h-3" />
-                  {location.numberOfTables} tables
-                </div>
+            <div className="flex items-center gap-4 text-xs mb-2">
+              <div className="flex items-center gap-1 text-muted-foreground">
+                <DollarSign className="w-3 h-3" />
+                {location.typicalCost}
               </div>
-              <div className="flex items-center gap-1 flex-shrink-0">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-7 w-7"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onEdit?.();
-                  }}
-                  data-testid={`button-edit-${location.id}`}
-                >
-                  <Pencil className="w-4 h-4 text-muted-foreground" />
-                </Button>
-                <AlertDialog>
-                  <AlertDialogTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-7 w-7"
-                      onClick={(e) => e.stopPropagation()}
-                      disabled={isDeleting}
-                      data-testid={`button-delete-${location.id}`}
+              <div className="flex items-center gap-1 text-muted-foreground">
+                <Table2 className="w-3 h-3" />
+                {location.numberOfTables} tables
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-7"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onEdit?.();
+                }}
+                data-testid={`button-edit-${location.id}`}
+              >
+                <Pencil className="w-3 h-3 mr-1" />
+                Edit
+              </Button>
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-7"
+                    onClick={(e) => e.stopPropagation()}
+                    disabled={isDeleting}
+                    data-testid={`button-delete-${location.id}`}
+                  >
+                    <Trash2 className="w-3 h-3 mr-1 text-destructive" />
+                    Delete
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent onClick={(e) => e.stopPropagation()}>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Delete Location</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      Are you sure you want to delete "{location.name}"? This action cannot be undone and will also remove all ratings for this location.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel data-testid="button-cancel-delete">Cancel</AlertDialogCancel>
+                    <AlertDialogAction
+                      onClick={onDelete}
+                      className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                      data-testid="button-confirm-delete"
                     >
-                      <Trash2 className="w-4 h-4 text-muted-foreground hover:text-destructive" />
-                    </Button>
-                  </AlertDialogTrigger>
-                  <AlertDialogContent onClick={(e) => e.stopPropagation()}>
-                    <AlertDialogHeader>
-                      <AlertDialogTitle>Delete Location</AlertDialogTitle>
-                      <AlertDialogDescription>
-                        Are you sure you want to delete "{location.name}"? This action cannot be undone and will also remove all ratings for this location.
-                      </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                      <AlertDialogCancel data-testid="button-cancel-delete">Cancel</AlertDialogCancel>
-                      <AlertDialogAction
-                        onClick={onDelete}
-                        className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                        data-testid="button-confirm-delete"
-                      >
-                        Delete
-                      </AlertDialogAction>
-                    </AlertDialogFooter>
-                  </AlertDialogContent>
-                </AlertDialog>
-              </div>
+                      Delete
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
             </div>
           </div>
         </div>
