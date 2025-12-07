@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
-import { Plus, MapPin, Navigation, Loader2, LogOut, User, Clock } from "lucide-react";
+import { Plus, MapPin, Navigation, Loader2, LogOut, User, Clock, Download } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
@@ -394,6 +394,12 @@ export default function Home() {
                     )}
                   </div>
                   <DropdownMenuSeparator />
+                  <DropdownMenuItem asChild>
+                    <a href="/export" className="cursor-pointer" data-testid="link-export">
+                      <Download className="w-4 h-4 mr-2" />
+                      Export Data
+                    </a>
+                  </DropdownMenuItem>
                   <DropdownMenuItem asChild>
                     <a href="/api/logout" className="cursor-pointer" data-testid="button-logout-dropdown">
                       <LogOut className="w-4 h-4 mr-2" />

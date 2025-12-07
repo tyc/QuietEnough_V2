@@ -142,6 +142,50 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Export locations as CSV
+  app.get("/api/export/locations", async (req, res) => {
+    try {
+      const locations = await storage.getAllLocations({});
+      
+      // CSV header
+      const headers = [
+        "ID", "Name", "Type", "Address",
+        "Latitude", "Longitude", "Opening Hours", "Typical Cost", "Number of Tables",
+        "Photo", "Avg Noise Level", "Avg WiFi Quality", "Avg Privacy", 
+        "Avg Coffee Quality", "Overall Score", "Rating Count"
+      ];
+      
+      // CSV rows
+      const rows = locations.map(loc => [
+        loc.id,
+        `"${(loc.name || "").replace(/"/g, '""')}"`,
+        loc.type,
+        `"${(loc.address || "").replace(/"/g, '""')}"`,
+        loc.latitude,
+        loc.longitude,
+        `"${(loc.openingHours || "").replace(/"/g, '""')}"`,
+        `"${(loc.typicalCost || "").replace(/"/g, '""')}"`,
+        loc.numberOfTables || "",
+        loc.photo || "",
+        loc.avgNoiseLevel?.toFixed(1) || "",
+        loc.avgWifiQuality?.toFixed(1) || "",
+        loc.avgPrivacy?.toFixed(1) || "",
+        loc.avgCoffeeQuality?.toFixed(1) || "",
+        loc.overallScore?.toFixed(1) || "",
+        loc.ratingCount || 0
+      ]);
+      
+      const csv = [headers.join(","), ...rows.map(row => row.join(","))].join("\n");
+      
+      res.setHeader("Content-Type", "text/csv");
+      res.setHeader("Content-Disposition", "attachment; filename=quiet-enough-locations.csv");
+      res.send(csv);
+    } catch (error) {
+      console.error("Error exporting locations:", error);
+      res.status(500).json({ error: "Failed to export locations" });
+    }
+  });
+
   // Search external places via OpenStreetMap Nominatim
   app.get("/api/external-search", async (req, res) => {
     try {

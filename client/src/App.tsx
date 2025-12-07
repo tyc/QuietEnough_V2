@@ -6,6 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { useAuth } from "@/hooks/useAuth";
 import Home from "@/pages/home";
 import Landing from "@/pages/landing";
+import ExportPage from "@/pages/export";
 import NotFound from "@/pages/not-found";
 import { Loader2 } from "lucide-react";
 
@@ -27,6 +28,7 @@ function Router() {
       ) : (
         <>
           <Route path="/" component={Home} />
+          <Route path="/export" component={ExportPage} />
         </>
       )}
       <Route component={NotFound} />
