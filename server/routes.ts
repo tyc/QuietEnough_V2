@@ -147,33 +147,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const locations = await storage.getAllLocations({});
       
-      // CSV header
+      // CSV header - address broken into parts for easier editing/re-import
       const headers = [
-        "ID", "Name", "Type", "Address",
+        "ID", "Name", "Type", "Street", "City", "Postal Code", "Country",
         "Latitude", "Longitude", "Opening Hours", "Typical Cost", "Number of Tables",
         "Photo", "Avg Noise Level", "Avg WiFi Quality", "Avg Privacy", 
         "Avg Coffee Quality", "Overall Score", "Rating Count"
       ];
       
-      // CSV rows
-      const rows = locations.map(loc => [
-        loc.id,
-        `"${(loc.name || "").replace(/"/g, '""')}"`,
-        loc.type,
-        `"${(loc.address || "").replace(/"/g, '""')}"`,
-        loc.latitude,
-        loc.longitude,
-        `"${(loc.openingHours || "").replace(/"/g, '""')}"`,
-        `"${(loc.typicalCost || "").replace(/"/g, '""')}"`,
-        loc.numberOfTables || "",
-        loc.photo || "",
-        loc.avgNoiseLevel?.toFixed(1) || "",
-        loc.avgWifiQuality?.toFixed(1) || "",
-        loc.avgPrivacy?.toFixed(1) || "",
-        loc.avgCoffeeQuality?.toFixed(1) || "",
-        loc.overallScore?.toFixed(1) || "",
-        loc.ratingCount || 0
-      ]);
+      // CSV rows - parse address into components (best effort)
+      const rows = locations.map(loc => {
+        // Try to parse address into components (street, city, postalCode, country)
+        const addressParts = (loc.address || "").split(",").map(s => s.trim());
+        const street = addressParts[0] || "";
+        const city = addressParts[1] || "";
+        const postalCode = addressParts[2] || "";
+        const country = addressParts.slice(3).join(", ") || "";
+        
+        return [
+          loc.id,
+          `"${(loc.name || "").replace(/"/g, '""')}"`,
+          loc.type,
+          `"${street.replace(/"/g, '""')}"`,
+          `"${city.replace(/"/g, '""')}"`,
+          `"${postalCode.replace(/"/g, '""')}"`,
+          `"${country.replace(/"/g, '""')}"`,
+          loc.latitude,
+          loc.longitude,
+          `"${(loc.openingHours || "").replace(/"/g, '""')}"`,
+          `"${(loc.typicalCost || "").replace(/"/g, '""')}"`,
+          loc.numberOfTables || "",
+          loc.photo || "",
+          loc.avgNoiseLevel?.toFixed(1) || "",
+          loc.avgWifiQuality?.toFixed(1) || "",
+          loc.avgPrivacy?.toFixed(1) || "",
+          loc.avgCoffeeQuality?.toFixed(1) || "",
+          loc.overallScore?.toFixed(1) || "",
+          loc.ratingCount || 0
+        ];
+      });
       
       const csv = [headers.join(","), ...rows.map(row => row.join(","))].join("\n");
       
@@ -231,14 +243,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
           }
           fields.push(current.trim());
 
-          // Expected columns: Name, Type, Address, Latitude, Longitude, Opening Hours, Typical Cost, Number of Tables, Photo (optional)
-          const [name, type, address, lat, lon, openingHours, typicalCost, numberOfTables, photo] = fields;
+          // Expected columns: Name, Type, Street, City, Postal Code, Country, Latitude, Longitude, Opening Hours, Typical Cost, Number of Tables, Photo (optional)
+          const [name, type, street, city, postalCode, country, lat, lon, openingHours, typicalCost, numberOfTables, photo] = fields;
           
-          if (!name || !type || !address || !lat || !lon || !openingHours || !typicalCost || !numberOfTables) {
+          if (!name || !type || !street || !city || !country || !lat || !lon || !openingHours || !typicalCost || !numberOfTables) {
             results.errors.push(`Row ${i + 2}: Missing required fields`);
             results.failed++;
             continue;
           }
+
+          // Combine address fields like the form does
+          const addressParts = [street, city, postalCode, country].filter(Boolean);
+          const address = addressParts.join(", ");
 
           const validTypes = ["coffee_shop", "coworking", "school"];
           const locationType = validTypes.includes(type.toLowerCase()) ? type.toLowerCase() : "coffee_shop";

@@ -138,7 +138,10 @@ export default function ExportPage() {
                 <ol className="list-decimal list-inside space-y-1 ml-2">
                   <li>Name (required)</li>
                   <li>Type: coffee_shop, coworking, or school (required)</li>
-                  <li>Address (required)</li>
+                  <li>Street (required)</li>
+                  <li>City (required)</li>
+                  <li>Postal Code (optional)</li>
+                  <li>Country (required)</li>
                   <li>Latitude (required)</li>
                   <li>Longitude (required)</li>
                   <li>Opening Hours (required)</li>
@@ -219,7 +222,8 @@ export default function ExportPage() {
               <div className="text-sm text-muted-foreground">
                 <p className="font-medium mb-2">The exported CSV will include:</p>
                 <ul className="list-disc list-inside space-y-1 ml-2">
-                  <li>Location name, type, and full address</li>
+                  <li>Location name and type</li>
+                  <li>Address details (street, city, postal code, country)</li>
                   <li>Geographic coordinates (latitude/longitude)</li>
                   <li>Opening hours, typical cost, and number of tables</li>
                   <li>Average ratings for noise, WiFi, privacy, and coffee quality</li>
