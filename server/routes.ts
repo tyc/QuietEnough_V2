@@ -186,6 +186,92 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Import locations from CSV
+  app.post("/api/import/locations", async (req, res) => {
+    try {
+      const { csvData } = req.body;
+      
+      if (!csvData || typeof csvData !== "string") {
+        return res.status(400).json({ error: "CSV data is required" });
+      }
+
+      // Parse CSV
+      const lines = csvData.split("\n").filter(line => line.trim());
+      if (lines.length < 2) {
+        return res.status(400).json({ error: "CSV must have a header row and at least one data row" });
+      }
+
+      // Skip header row
+      const dataRows = lines.slice(1);
+      const results = { success: 0, failed: 0, errors: [] as string[] };
+
+      for (let i = 0; i < dataRows.length; i++) {
+        try {
+          // Parse CSV row (handle quoted fields)
+          const row = dataRows[i];
+          const fields: string[] = [];
+          let current = "";
+          let inQuotes = false;
+          
+          for (let j = 0; j < row.length; j++) {
+            const char = row[j];
+            if (char === '"') {
+              if (inQuotes && row[j + 1] === '"') {
+                current += '"';
+                j++;
+              } else {
+                inQuotes = !inQuotes;
+              }
+            } else if (char === "," && !inQuotes) {
+              fields.push(current.trim());
+              current = "";
+            } else {
+              current += char;
+            }
+          }
+          fields.push(current.trim());
+
+          // Expected columns: Name, Type, Address, Latitude, Longitude, Opening Hours, Typical Cost, Number of Tables, Photo (optional)
+          const [name, type, address, lat, lon, openingHours, typicalCost, numberOfTables, photo] = fields;
+          
+          if (!name || !type || !address || !lat || !lon || !openingHours || !typicalCost || !numberOfTables) {
+            results.errors.push(`Row ${i + 2}: Missing required fields`);
+            results.failed++;
+            continue;
+          }
+
+          const validTypes = ["coffee_shop", "coworking", "school"];
+          const locationType = validTypes.includes(type.toLowerCase()) ? type.toLowerCase() : "coffee_shop";
+
+          await storage.createLocation({
+            name,
+            type: locationType,
+            address,
+            latitude: parseFloat(lat),
+            longitude: parseFloat(lon),
+            openingHours,
+            typicalCost,
+            numberOfTables: parseInt(numberOfTables) || 1,
+            photo: photo || undefined,
+          });
+          
+          results.success++;
+        } catch (err: any) {
+          results.errors.push(`Row ${i + 2}: ${err.message}`);
+          results.failed++;
+        }
+      }
+
+      res.json({
+        message: `Import complete: ${results.success} locations added, ${results.failed} failed`,
+        ...results,
+      });
+    } catch (error) {
+      console.error("Error importing locations:", error);
+      res.status(500).json({ error: "Failed to import locations" });
+    }
+  });
+
   // Search external places via OpenStreetMap Nominatim
   app.get("/api/external-search", async (req, res) => {
     try {

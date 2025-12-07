@@ -1,12 +1,22 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Download, FileSpreadsheet, ArrowLeft, Loader2 } from "lucide-react";
+import { Download, Upload, FileSpreadsheet, ArrowLeft, Loader2, AlertCircle, CheckCircle } from "lucide-react";
 import { Link } from "wouter";
 import { useToast } from "@/hooks/use-toast";
+import { queryClient } from "@/lib/queryClient";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 export default function ExportPage() {
   const [isExporting, setIsExporting] = useState(false);
+  const [isImporting, setIsImporting] = useState(false);
+  const [importResult, setImportResult] = useState<{
+    message: string;
+    success: number;
+    failed: number;
+    errors: string[];
+  } | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
   const handleExport = async () => {
@@ -44,6 +54,61 @@ export default function ExportPage() {
     }
   };
 
+  const handleFileSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    if (!file.name.endsWith(".csv")) {
+      toast({
+        title: "Invalid file",
+        description: "Please select a CSV file.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsImporting(true);
+    setImportResult(null);
+
+    try {
+      const csvData = await file.text();
+      
+      const response = await fetch("/api/import/locations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ csvData }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || "Failed to import locations");
+      }
+
+      setImportResult(result);
+      
+      if (result.success > 0) {
+        queryClient.invalidateQueries({ queryKey: ["/api/locations"] });
+        toast({
+          title: "Import complete",
+          description: `Successfully added ${result.success} location(s).`,
+        });
+      }
+    } catch (error: any) {
+      console.error("Import error:", error);
+      toast({
+        title: "Import failed",
+        description: error.message || "There was an error importing the data.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsImporting(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+    }
+  };
+
   return (
     <div className="min-h-screen bg-background p-6">
       <div className="max-w-2xl mx-auto space-y-6">
@@ -53,8 +118,90 @@ export default function ExportPage() {
               <ArrowLeft className="w-5 h-5" />
             </Button>
           </Link>
-          <h1 className="text-2xl font-bold">Export Data</h1>
+          <h1 className="text-2xl font-bold">Data Management</h1>
         </div>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Upload className="w-5 h-5" />
+              Import Locations
+            </CardTitle>
+            <CardDescription>
+              Upload a CSV file to quickly add multiple locations to the database.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              <div className="text-sm text-muted-foreground">
+                <p className="font-medium mb-2">CSV format (columns in order):</p>
+                <ol className="list-decimal list-inside space-y-1 ml-2">
+                  <li>Name (required)</li>
+                  <li>Type: coffee_shop, coworking, or school (required)</li>
+                  <li>Address (required)</li>
+                  <li>Latitude (required)</li>
+                  <li>Longitude (required)</li>
+                  <li>Opening Hours (required)</li>
+                  <li>Typical Cost (required)</li>
+                  <li>Number of Tables (required)</li>
+                  <li>Photo URL (optional)</li>
+                </ol>
+              </div>
+
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".csv"
+                onChange={handleFileSelect}
+                className="hidden"
+                data-testid="input-file-upload"
+              />
+              
+              <Button 
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isImporting}
+                variant="outline"
+                className="w-full"
+                data-testid="button-import-csv"
+              >
+                {isImporting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Importing...
+                  </>
+                ) : (
+                  <>
+                    <Upload className="w-4 h-4 mr-2" />
+                    Upload CSV File
+                  </>
+                )}
+              </Button>
+
+              {importResult && (
+                <Alert variant={importResult.failed > 0 ? "destructive" : "default"}>
+                  {importResult.failed > 0 ? (
+                    <AlertCircle className="h-4 w-4" />
+                  ) : (
+                    <CheckCircle className="h-4 w-4" />
+                  )}
+                  <AlertDescription>
+                    <p className="font-medium">{importResult.message}</p>
+                    {importResult.errors.length > 0 && (
+                      <ul className="mt-2 text-sm list-disc list-inside">
+                        {importResult.errors.slice(0, 5).map((err, i) => (
+                          <li key={i}>{err}</li>
+                        ))}
+                        {importResult.errors.length > 5 && (
+                          <li>...and {importResult.errors.length - 5} more errors</li>
+                        )}
+                      </ul>
+                    )}
+                  </AlertDescription>
+                </Alert>
+              )}
+            </div>
+          </CardContent>
+        </Card>
 
         <Card>
           <CardHeader>
